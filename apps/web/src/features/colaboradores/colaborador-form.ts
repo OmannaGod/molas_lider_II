@@ -1,7 +1,7 @@
 import { type Colaborador, type CreateColaboradorInput, isValidCpf, onlyDigits } from '@molas/shared'
 import { z } from 'zod'
 import { fromIsoDate, toIsoDate } from '@/lib/date'
-import { formatCep, formatCpf, formatPhone } from '@/lib/masks'
+import { formatCep, formatCpf, formatPhone, formatRg, normalizeRg } from '@/lib/masks'
 
 export interface ColaboradorFormValues {
   nomeCompleto: string
@@ -53,7 +53,7 @@ export function fromColaborador(c: Colaborador): ColaboradorFormValues {
   return {
     nomeCompleto: c.nomeCompleto,
     cpf: c.cpf ? formatCpf(c.cpf) : '',
-    rg: c.rg ?? '',
+    rg: c.rg ? formatRg(c.rg) : '',
     dataNascimento: c.dataNascimento ? fromIsoDate(c.dataNascimento) : null,
     celular: c.celular ? formatPhone(c.celular) : '',
     email: c.email ?? '',
@@ -64,14 +64,14 @@ export function fromColaborador(c: Colaborador): ColaboradorFormValues {
   }
 }
 
-/** Payload da API: CPF, celular e CEP só dígitos; vazio = null; data AAAA-MM-DD. */
+/** Payload da API: CPF, celular e CEP só dígitos; RG dígitos + X; vazio = null; data AAAA-MM-DD. */
 export function toColaboradorInput(v: ColaboradorFormValues): CreateColaboradorInput {
   const s = (value: string) => value.trim() || null
   const d = (value: string) => onlyDigits(value) || null
   return {
     nomeCompleto: v.nomeCompleto.trim(),
     cpf: d(v.cpf),
-    rg: s(v.rg),
+    rg: normalizeRg(v.rg) || null,
     dataNascimento: v.dataNascimento ? toIsoDate(v.dataNascimento) : null,
     celular: d(v.celular),
     email: s(v.email),

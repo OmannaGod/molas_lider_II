@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ADDRESS_GRID, FormDialog } from '@/components/data'
 import { DateInput, TextInput } from '@/components/form'
-import { formatCep, formatCpf, formatPhone } from '@/lib/masks'
+import { formatCep, formatCpf, formatPhone, formatRg } from '@/lib/masks'
 import { type ColaboradorFormValues, EMPTY_COLABORADOR, colaboradorFormSchema, fromColaborador, toColaboradorInput } from './colaborador-form'
 
 interface ColaboradorFormDialogProps {
@@ -42,7 +42,7 @@ function ColaboradorForm({ open, onOpenChange, colaborador, onSubmit }: Colabora
       <TextInput<ColaboradorFormValues> name="nomeCompleto" label="Nome completo" required placeholder="Nome completo" maxLength={150} />
       <div className="grid gap-5 sm:grid-cols-2">
         <TextInput<ColaboradorFormValues> name="cpf" label="CPF" placeholder="000.000.000-00" inputMode="numeric" format={formatCpf} />
-        <TextInput<ColaboradorFormValues> name="rg" label="RG" placeholder="00.000.000-0" maxLength={20} />
+        <TextInput<ColaboradorFormValues> name="rg" label="RG" placeholder="00.000.000-0" format={formatRg} maxLength={12} />
       </div>
       <DateInput<ColaboradorFormValues> name="dataNascimento" label="Data de nascimento" max={hoje} />
       <div className="grid gap-5 sm:grid-cols-2">

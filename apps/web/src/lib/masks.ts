@@ -29,6 +29,24 @@ export const formatCep = (value: string) => applyPattern(onlyDigits(value).slice
 /** 12345678909 → 123.456.789-09. */
 export const formatCpf = (value: string) => applyPattern(onlyDigits(value).slice(0, 11), '###.###.###-##')
 
+/** RG só com dígitos e X: 8 dígitos e o último pode ser X (x vira X). "39.567.553-x" → "39567553X". */
+export function normalizeRg(value: string): string {
+  let out = ''
+  for (const ch of value.toUpperCase()) {
+    if (out.length < 8 && /\d/.test(ch)) out += ch
+    else if (out.length === 8 && /[\dX]/.test(ch)) return out + ch
+  }
+  return out
+}
+
+/** RG no padrão SP: 39567553-4 → 39.567.553-4; 12345678x → 12.345.678-X (parcial enquanto digita). */
+export function formatRg(value: string): string {
+  const v = normalizeRg(value)
+  let out = ''
+  for (const [i, ch] of [...v].entries()) out += (i === 2 || i === 5 ? '.' : i === 8 ? '-' : '') + ch
+  return out
+}
+
 /** CPF (pessoa física) ou CNPJ (jurídica), conforme o tipo do cliente; sem tipo, pelo nº de dígitos. */
 export function formatDocumento(value: string, tipo?: 'FISICA' | 'JURIDICA'): string {
   const fisica = tipo ? tipo === 'FISICA' : onlyDigits(value).length <= 11

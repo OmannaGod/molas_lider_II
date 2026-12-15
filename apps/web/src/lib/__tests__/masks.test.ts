@@ -1,4 +1,4 @@
-import { formatCep, formatCnpj, formatCpf, formatDocumento, formatPhone, formatPlaca } from '@/lib/masks'
+import { formatCep, formatCnpj, formatCpf, formatDocumento, formatPhone, formatPlaca, formatRg, normalizeRg } from '@/lib/masks'
 
 describe('formatCnpj', () => {
   it('mascara enquanto digita', () => {
@@ -63,5 +63,32 @@ describe('formatDocumento sem tipo', () => {
   it('decide pelo número de dígitos', () => {
     expect(formatDocumento('52998224725')).toBe('529.982.247-25')
     expect(formatDocumento('11222333000181')).toBe('11.222.333/0001-81')
+  })
+})
+
+describe('formatRg / normalizeRg (RG SP 00.000.000-0, dígito final pode ser X)', () => {
+  it('formata enquanto digita', () => {
+    expect(formatRg('')).toBe('')
+    expect(formatRg('12')).toBe('12')
+    expect(formatRg('123')).toBe('12.3')
+    expect(formatRg('123456')).toBe('12.345.6')
+    expect(formatRg('12345678')).toBe('12.345.678')
+    expect(formatRg('123456789')).toBe('12.345.678-9')
+    expect(formatRg('1234567890')).toBe('12.345.678-9')
+  })
+  it('dígito final X (aceita x minúsculo e mostra X); X só no fim', () => {
+    expect(formatRg('12345678x')).toBe('12.345.678-X')
+    expect(formatRg('12.345.678-X')).toBe('12.345.678-X')
+    expect(formatRg('1x2')).toBe('12')
+    expect(formatRg('12345678X9')).toBe('12.345.678-X')
+  })
+  it('RG salvo sem máscara aparece formatado', () => {
+    expect(formatRg('39567553-4')).toBe('39.567.553-4')
+    expect(formatRg('395675534')).toBe('39.567.553-4')
+  })
+  it('normalizeRg: só dígitos e X maiúsculo', () => {
+    expect(normalizeRg('39.567.553-4')).toBe('395675534')
+    expect(normalizeRg('12.345.678-x')).toBe('12345678X')
+    expect(normalizeRg('')).toBe('')
   })
 })

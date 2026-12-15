@@ -5,7 +5,7 @@ const colaborador: Colaborador = {
   id: 'k1',
   nomeCompleto: 'João da Silva',
   cpf: '52998224725',
-  rg: '12.345.678-9',
+  rg: '39567553-4',
   celular: '12981700249',
   email: 'joao@molas.com',
   cep: '12231030',
@@ -41,12 +41,12 @@ describe('colaboradorFormSchema', () => {
 describe('fromColaborador / toColaboradorInput', () => {
   it('formata para o formulário e volta só com dígitos e data ISO', () => {
     const values = fromColaborador(colaborador)
-    expect(values).toMatchObject({ cpf: '529.982.247-25', celular: '(12) 98170-0249', cep: '12231-030' })
+    expect(values).toMatchObject({ cpf: '529.982.247-25', rg: '39.567.553-4', celular: '(12) 98170-0249', cep: '12231-030' })
     expect(values.dataNascimento?.getDate()).toBe(5)
     expect(toColaboradorInput(values)).toEqual({
       nomeCompleto: 'João da Silva',
       cpf: '52998224725',
-      rg: '12.345.678-9',
+      rg: '395675534',
       dataNascimento: '1990-03-05',
       celular: '12981700249',
       email: 'joao@molas.com',

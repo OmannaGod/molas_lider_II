@@ -12,6 +12,8 @@ import { FileKindIcon } from '@/features/attachments/file-kind-icon'
 import { toIsoDate } from '@/lib/date'
 import { applyApiError } from '@/lib/form-errors'
 import { formatBytes } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { OsSelect } from '@/features/ordens-servico/os-select'
 import type { UploadDocumentosInput } from './documentos-api'
 
 /** Limite da API por envio. */
@@ -20,6 +22,7 @@ export const MAX_FILES_POR_ENVIO = 10
 const schema = z.object({
   data: zDate({ max: new Date() }),
   observacao: z.string().trim().max(500, 'Máximo de 500 caracteres'),
+  osNumero: z.string(),
 })
 type Values = z.input<typeof schema>
 type Output = z.output<typeof schema>
@@ -33,14 +36,18 @@ function validate(file: File): string | null {
 
 interface DocumentoUploadFormProps {
   tipoId: string
+  /** Documentos de cliente: permite vincular uma OS desse cliente. */
+  clienteId?: string
+  /** OS já escolhida ao abrir (ex.: aberto pelo detalhe da OS). */
+  osNumero?: number
   onCancel: () => void
   onSubmit: (input: UploadDocumentosInput, onProgress: (percent: number) => void) => Promise<void>
 }
 
 /** Novo registro: data, observação e um ou mais arquivos (cada arquivo vira um documento do tipo). */
-export function DocumentoUploadForm({ tipoId, onCancel, onSubmit }: DocumentoUploadFormProps) {
+export function DocumentoUploadForm({ tipoId, clienteId, osNumero, onCancel, onSubmit }: DocumentoUploadFormProps) {
   const [hoje] = useState(() => new Date())
-  const form = useForm<Values, unknown, Output>({ resolver, defaultValues: { data: hoje, observacao: '' } })
+  const form = useForm<Values, unknown, Output>({ resolver, defaultValues: { data: hoje, observacao: '', osNumero: osNumero ? String(osNumero) : '' } })
   const [files, setFiles] = useState<File[]>([])
   const [fileError, setFileError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -65,9 +72,9 @@ export function DocumentoUploadForm({ tipoId, onCancel, onSubmit }: DocumentoUpl
     setError(null)
     setProgress(0)
     try {
-      await onSubmit({ tipoId, data: toIsoDate(values.data), observacao: values.observacao.trim() || null, files }, setProgress)
+      await onSubmit({ tipoId, data: toIsoDate(values.data), observacao: values.observacao.trim() || null, ...(clienteId ? { osNumero: values.osNumero ? Number(values.osNumero) : null } : {}), files }, setProgress)
     } catch (err) {
-      setError(applyApiError(err, form.setError as never, { fields: ['data', 'observacao'] }))
+      setError(applyApiError(err, form.setError as never, { fields: ['data', 'observacao', 'osNumero'] }))
     }
   }
 
@@ -80,8 +87,9 @@ export function DocumentoUploadForm({ tipoId, onCancel, onSubmit }: DocumentoUpl
             <span>{error}</span>
           </div>
         )}
-        <div className="grid gap-4 sm:grid-cols-[11rem_1fr]">
+        <div className={cn('grid gap-4', clienteId ? 'sm:grid-cols-[11rem_11rem_1fr]' : 'sm:grid-cols-[11rem_1fr]')}>
           <DateInput<Values> name="data" label="Data" required max={hoje} />
+          {clienteId && <OsSelect<Values> name="osNumero" label="OS" clienteId={clienteId} />}
           <TextInput<Values> name="observacao" label="Observação" placeholder="Opcional" maxLength={500} />
         </div>
         <div className="grid gap-2">

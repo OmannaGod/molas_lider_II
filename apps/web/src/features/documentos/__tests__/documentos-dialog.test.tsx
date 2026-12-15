@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios'
 import type { Documento } from '@molas/shared'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -5,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DocumentosDialog } from '@/features/documentos/documentos-dialog'
+import { osItem } from '@/features/ordens-servico/__tests__/fixtures'
 import { HttpError, api } from '@/lib/api'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn<(m: string) => void>(), error: vi.fn<(m: string) => void>() } }))
@@ -23,18 +25,20 @@ const doc = (over: Partial<Documento> = {}): Documento => ({
   ...over,
 })
 
+const RESUMO = { quantidade: 1, totalServicos: 0, totalMateriais: 0, totalGeral: 0, desconto: 0, totalComDesconto: 0 }
 const TIPOS = { data: [{ id: 't1', nome: 'CNH', documentosCount: 1 }, { id: 't2', nome: 'Atestados', documentosCount: 0 }] }
 
-function setup({ canEdit = true, canDelete = true } = {}) {
-  const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+function setup({ canEdit = true, canDelete = true, osNumero }: { canEdit?: boolean; canDelete?: boolean; osNumero?: number } = {}) {
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url: string, config?: AxiosRequestConfig) => {
     if (url.endsWith('/doc-tipos')) return { data: TIPOS }
+    if (url === '/api/ordens-servico') return { data: { data: (config?.params as { tipo?: string } | undefined)?.tipo === 'SERVICO' ? [osItem({ numero: 7 })] : [], meta: { page: 1, pageSize: 100, total: 1, totalPages: 1 }, resumo: RESUMO } }
     return { data: { data: [doc()], meta: { page: 1, pageSize: 10, total: 1, totalPages: 1 }, porTipo: [] } }
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <TooltipProvider>
-        <DocumentosDialog open onOpenChange={() => {}} escopo="clientes" dono={{ id: 'c1', nome: 'Transportes Silva' }} canEdit={canEdit} canDelete={canDelete} />
+        <DocumentosDialog open onOpenChange={() => {}} escopo="clientes" dono={{ id: 'c1', nome: 'Transportes Silva' }} canEdit={canEdit} canDelete={canDelete} osNumero={osNumero} />
       </TooltipProvider>
     </QueryClientProvider>,
   )
@@ -53,7 +57,7 @@ describe('DocumentosDialog', () => {
     await user.click(within(tipos).getByRole('button', { name: /^CNH/ }))
     const docs = await screen.findByRole('list', { name: 'Documentos' })
     expect(within(docs).getByText('cnh.pdf')).toBeInTheDocument()
-    expect(within(docs).getByText('10/12/2026 · 2 KB · Ana')).toBeInTheDocument()
+    expect(within(docs).getByText('10/12/2026 · OS — · 2 KB · Ana')).toBeInTheDocument()
     expect(within(docs).getByText('Renovada')).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith('/api/clientes/c1/documentos', { params: { tipoId: 't1', ano: undefined, mes: undefined, page: 1, pageSize: 10 } })
     expect(within(docs).getByRole('link', { name: 'Visualizar cnh.pdf' })).toHaveAttribute('href', expect.stringMatching(/\/api\/clientes\/c1\/documentos\/d1\/download\?inline=true$/))
@@ -92,6 +96,32 @@ describe('DocumentosDialog', () => {
     expect(body.get('tipoId')).toBe('t1')
     expect(body.get('observacao')).toBe('Frente e verso')
     expect(toast.success).toHaveBeenCalledWith('Documento enviado.')
+  })
+
+  it('cliente: vincula a OS escolhida no envio e mostra a OS no registro', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: [doc({ id: 'd2', osNumero: 7 })] } })
+    const { user } = setup()
+    await user.click(within(await screen.findByRole('list', { name: 'Tipos de documento' })).getByRole('button', { name: /^CNH/ }))
+    await user.click(await screen.findByRole('button', { name: 'Novo registro' }))
+    await user.click(screen.getByRole('combobox', { name: 'OS' }))
+    await user.click(await screen.findByRole('option', { name: /OS #7/ }))
+    await user.upload(screen.getByLabelText('Anexos'), new File(['x'], 'novo.pdf', { type: 'application/pdf' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    const body = post.mock.calls[0]![1] as FormData
+    expect([...body.keys()]).toEqual(['tipoId', 'data', 'osNumero', 'files'])
+    expect(body.get('osNumero')).toBe('7')
+  })
+
+  it('aberto pela OS: lista só os documentos dela (dá para ver todos) e já vem com a OS no envio', async () => {
+    const { get, user } = setup({ osNumero: 7 })
+    await user.click(within(await screen.findByRole('list', { name: 'Tipos de documento' })).getByRole('button', { name: /^CNH/ }))
+    await screen.findByRole('list', { name: 'Documentos' })
+    expect(get).toHaveBeenCalledWith('/api/clientes/c1/documentos', { params: { tipoId: 't1', ano: undefined, mes: undefined, osNumero: 7, page: 1, pageSize: 10 } })
+    await user.click(screen.getByRole('button', { name: 'Só da OS #7' }))
+    expect(get).toHaveBeenCalledWith('/api/clientes/c1/documentos', { params: { tipoId: 't1', ano: undefined, mes: undefined, osNumero: undefined, page: 1, pageSize: 10 } })
+    await user.click(screen.getByRole('button', { name: 'Novo registro' }))
+    expect(screen.getByRole('combobox', { name: 'OS' })).toHaveTextContent('OS #7')
   })
 
   it('exclui documento com confirmação', async () => {

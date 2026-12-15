@@ -1,7 +1,7 @@
 import { type OsDetail, type OsServico, type Pagamento, type Pendencia, PERMISSIONS } from '@molas/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, CheckCircle2, Pencil, Printer } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, FolderOpen, Pencil, Printer } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog, PageLayout } from '@/components/data'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EMPRESA } from '@/config/empresa'
 import { usePermission } from '@/features/auth/use-permission'
+import { DocumentosDialog } from '@/features/documentos/documentos-dialog'
 import { HttpError, getErrorMessage } from '@/lib/api'
 import { formatIsoDateBR } from '@/lib/date'
 import { formatDocumento, formatPlaca } from '@/lib/masks'
@@ -88,6 +89,10 @@ function HeaderActions({ os }: { os: OsDetail }) {
   const m = useOsDetailMutations(os.numero)
   const [editing, setEditing] = useState(false)
   const [converting, setConverting] = useState(false)
+  const [docsOpen, setDocsOpen] = useState(false)
+  const canVerDocs = usePermission(PERMISSIONS.CLIENTES_VER)
+  const canEditDocs = usePermission(PERMISSIONS.CLIENTES_EDITAR)
+  const canDeleteDocs = usePermission(PERMISSIONS.CLIENTES_EXCLUIR)
 
   const converter = async () => {
     setConverting(true)
@@ -115,10 +120,27 @@ function HeaderActions({ os }: { os: OsDetail }) {
           <span className="max-sm:sr-only">Editar</span>
         </Button>
       )}
+      {canVerDocs && (
+        <Button type="button" variant="outline" onClick={() => setDocsOpen(true)}>
+          <FolderOpen aria-hidden="true" />
+          <span className="max-sm:sr-only">Documentos</span>
+        </Button>
+      )}
       <Button type="button" onClick={() => !imprimirOs(os) && toast.error('O navegador bloqueou a janela de impressão. Libere os pop-ups deste site.')}>
         <Printer aria-hidden="true" />
         <span className="max-sm:sr-only">Imprimir</span>
       </Button>
+      {docsOpen && (
+        <DocumentosDialog
+          open
+          onOpenChange={setDocsOpen}
+          escopo="clientes"
+          dono={{ id: os.cliente.id, nome: os.cliente.nome }}
+          canEdit={canEditDocs}
+          canDelete={canDeleteDocs}
+          osNumero={os.numero}
+        />
+      )}
       <OsFormDialog
         open={editing}
         onOpenChange={setEditing}

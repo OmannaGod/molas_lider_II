@@ -47,6 +47,8 @@ export interface UploadDocumentosInput {
   /** AAAA-MM-DD */
   data: string
   observacao: string | null
+  /** Só documentos de cliente: OS vinculada. */
+  osNumero?: number | null
   files: File[]
 }
 
@@ -61,6 +63,7 @@ export async function uploadDocumentos(
   body.append('tipoId', input.tipoId)
   body.append('data', input.data)
   if (input.observacao) body.append('observacao', input.observacao)
+  if (input.osNumero) body.append('osNumero', String(input.osNumero))
   for (const file of input.files) body.append('files', file)
   const { data } = await api.post(`/api/${escopo}/${donoId}/documentos`, body, {
     onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)),

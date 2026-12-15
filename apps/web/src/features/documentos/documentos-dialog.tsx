@@ -26,6 +26,8 @@ export interface DocumentosDialogProps {
   canEdit: boolean
   /** <modulo>.excluir: excluir tipos e documentos. */
   canDelete: boolean
+  /** Só clientes: aberto pelo detalhe da OS — lista só os documentos dessa OS (dá para ver todos) e já vincula os novos. */
+  osNumero?: number
 }
 
 const PAGE_SIZE = 10
@@ -38,7 +40,9 @@ const ANO_OPTIONS = Array.from({ length: 10 }, (_, i) => String(anoAtual - i)).m
 const DONOS: Record<DocEscopoPath, string> = { colaboradores: 'colaboradores', clientes: 'clientes' }
 
 /** Documentos de um colaborador/cliente: tipos à esquerda, registros do tipo à direita (no mobile, um painel por vez). */
-export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, canDelete }: DocumentosDialogProps) {
+export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, canDelete, osNumero }: DocumentosDialogProps) {
+  const comOs = escopo === 'clientes'
+  const [soDaOs, setSoDaOs] = useState(!!osNumero)
   const tipos = useQuery({ ...docTiposQuery(escopo), enabled: open })
   const [tipoId, setTipoId] = useState<string | null>(null)
   const [painel, setPainel] = useState<'tipos' | 'docs'>('tipos')
@@ -51,7 +55,7 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
 
   const tipo = tipos.data?.find((t) => t.id === tipoId) ?? null
   const docs = useQuery({
-    ...documentosQuery(escopo, dono.id, { tipoId: tipoId ?? undefined, ano, mes: ano ? mes : undefined, page, pageSize: PAGE_SIZE }),
+    ...documentosQuery(escopo, dono.id, { tipoId: tipoId ?? undefined, ano, mes: ano ? mes : undefined, osNumero: soDaOs ? osNumero : undefined, page, pageSize: PAGE_SIZE }),
     enabled: open && !!tipo,
   })
 
@@ -115,6 +119,20 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+                    {osNumero && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={soDaOs ? 'secondary' : 'outline'}
+                        aria-pressed={soDaOs}
+                        onClick={() => {
+                          setSoDaOs(!soDaOs)
+                          setPage(1)
+                        }}
+                      >
+                        Só da OS #{osNumero}
+                      </Button>
+                    )}
                     <FilterSelect
                       label="Ano"
                       allLabel="Todos os anos"
@@ -153,6 +171,8 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
                   {formOpen && (
                     <DocumentoUploadForm
                       tipoId={tipo.id}
+                      clienteId={comOs ? dono.id : undefined}
+                      osNumero={comOs ? osNumero : undefined}
                       onCancel={() => setFormOpen(false)}
                       onSubmit={async (input, onProgress) => {
                         setUploading(true)
@@ -189,13 +209,14 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
                       </Button>
                     </div>
                   ) : docs.data.data.length === 0 ? (
-                    <p className="text-muted-foreground py-8 text-center text-sm">{ano ? 'Nenhum registro neste período.' : 'Nenhum registro neste tipo.'}</p>
+                    <p className="text-muted-foreground py-8 text-center text-sm">{soDaOs ? `Nenhum registro da OS #${osNumero} neste tipo.` : ano ? 'Nenhum registro neste período.' : 'Nenhum registro neste tipo.'}</p>
                   ) : (
                     <ul aria-label="Documentos" className="grid gap-2">
                       {docs.data.data.map((d) => (
                         <DocumentoRow
                           key={d.id}
                           documento={d}
+                          comOs={comOs}
                           url={(inline) => documentoUrl(escopo, dono.id, d.id, inline)}
                           onRemove={
                             canDelete
@@ -224,7 +245,7 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
   )
 }
 
-function DocumentoRow({ documento: d, url, onRemove }: { documento: Documento; url: (inline: boolean) => string; onRemove?: () => Promise<void> }) {
+function DocumentoRow({ documento: d, comOs = false, url, onRemove }: { documento: Documento; comOs?: boolean; url: (inline: boolean) => string; onRemove?: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const remove = async () => {
@@ -236,7 +257,7 @@ function DocumentoRow({ documento: d, url, onRemove }: { documento: Documento; u
       setConfirming(false)
     }
   }
-  const info = [formatIsoDateBR(d.data), formatBytes(d.size), d.createdBy?.name].filter(Boolean).join(' · ')
+  const info = [formatIsoDateBR(d.data), comOs && `OS ${d.osNumero ? `#${d.osNumero}` : '—'}`, formatBytes(d.size), d.createdBy?.name].filter(Boolean).join(' · ')
   return (
     <li className="bg-card flex items-center gap-3 rounded-lg border p-2.5">
       <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-md">

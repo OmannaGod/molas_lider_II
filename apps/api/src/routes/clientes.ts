@@ -13,6 +13,8 @@ import {
   updateClienteSchema,
 } from "@molas/shared";
 import { access } from "../plugins/access-control";
+import { removeObjects } from "../lib/uploads";
+import { clienteDocumentKeys } from "../modules/documentos/service";
 import {
   createCliente,
   createVeiculo,
@@ -63,7 +65,10 @@ export const clienteRoutes: FastifyPluginAsyncZod = async (app) => {
     "/api/clientes/:id",
     { config: clientesCan.excluir, schema: { params: idParams } },
     async (request, reply) => {
+      // documentos saem do banco em cascata; os arquivos são apagados do storage depois (best effort)
+      const keys = await clienteDocumentKeys(app.prisma, request.params.id);
       await deleteCliente(app.prisma, request.params.id);
+      await removeObjects(app.storage, request.log, keys);
       return reply.status(204).send();
     },
   );

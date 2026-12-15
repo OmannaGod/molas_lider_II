@@ -23,6 +23,7 @@ model User {
   role               Role?                @relation(fields: [roleId], references: [id], onDelete: SetNull)
   sessions           Session[]
   accounts           Account[]
+  documentos         Documento[]
 
   @@index([roleId])
   /// ordenação da listagem de usuários
@@ -187,6 +188,7 @@ model Cliente {
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
   veiculos            Veiculo[]
+  documentos          Documento[]
 
   @@index([nome])
   @@index([tipo, nome])
@@ -212,4 +214,78 @@ model Veiculo {
   @@index([clienteId, modelo])
   @@index([placa(ops: raw("gin_trgm_ops"))], type: Gin, map: "veiculo_placa_trgm_idx")
   @@map("veiculo")
+}
+
+// ---------- Colaboradores ----------
+
+/// Sem exclusão: só ativar/inativar. CPF, celular e CEP só com dígitos.
+model Colaborador {
+  id             String      @id @default(cuid())
+  nomeCompleto   String      @db.VarChar(150)
+  cpf            String?     @db.VarChar(11)
+  rg             String?     @db.VarChar(20)
+  celular        String?     @db.VarChar(11)
+  email          String?     @db.VarChar(150)
+  cep            String?     @db.Char(8)
+  rua            String?     @db.VarChar(150)
+  numero         String?     @db.VarChar(20)
+  bairro         String?     @db.VarChar(100)
+  dataNascimento DateTime?   @db.Date
+  ativo          Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  documentos     Documento[]
+
+  @@index([ativo, nomeCompleto])
+  @@index([nomeCompleto(ops: raw("gin_trgm_ops"))], type: Gin, map: "colaborador_nome_trgm_idx")
+  @@index([cpf(ops: raw("gin_trgm_ops"))], type: Gin, map: "colaborador_cpf_trgm_idx")
+  @@index([celular(ops: raw("gin_trgm_ops"))], type: Gin, map: "colaborador_celular_trgm_idx")
+  @@map("colaborador")
+}
+
+// ---------- Documentos (colaboradores e clientes) ----------
+
+enum DocEscopo {
+  COLABORADOR
+  CLIENTE
+}
+
+/// Tipos de documento cadastráveis pelo usuário, por escopo. Exclusão bloqueada se houver documento.
+model DocTipo {
+  id         String      @id @default(cuid())
+  escopo     DocEscopo
+  nome       String      @db.VarChar(80)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  documentos Documento[]
+
+  @@unique([escopo, nome])
+  @@map("doc_tipo")
+}
+
+/// Arquivo no storage (S3/RustFS) com metadados. Dono: colaboradorId XOR clienteId (CHECK na migration), conforme o escopo.
+model Documento {
+  id            String       @id @default(cuid())
+  escopo        DocEscopo
+  colaboradorId String?
+  colaborador   Colaborador? @relation(fields: [colaboradorId], references: [id], onDelete: Restrict)
+  clienteId     String?
+  cliente       Cliente?     @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  tipoId        String
+  tipo          DocTipo      @relation(fields: [tipoId], references: [id], onDelete: Restrict)
+  data          DateTime     @db.Date
+  observacao    String?      @db.VarChar(500)
+  fileName      String       @db.VarChar(255)
+  storageKey    String       @unique
+  mimeType      String       @db.VarChar(100)
+  size          Int
+  createdById   String?
+  createdBy     User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([colaboradorId, data(sort: Desc)])
+  @@index([clienteId, data(sort: Desc)])
+  @@index([tipoId])
+  @@map("documento")
 }

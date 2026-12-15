@@ -184,8 +184,8 @@ Chave = `<modulo>.<acao>`, ações `ver`, `criar`, `editar`, `excluir`, para os 
 |---|---|---|
 | `ordens_servico` | Ordens de serviço e orçamentos | (etapa 2) |
 | `cobrancas` | Cobranças | (etapa 2) |
-| `clientes` | Clientes e veículos | `/api/clientes/*`, `/api/veiculos/*`, `/api/lookup/*` (ver seção Clientes) |
-| `colaboradores` | Colaboradores e arquivos | (etapa 2) |
+| `clientes` | Clientes e veículos | `/api/clientes/*` (inclusive documentos), `/api/veiculos/*`, `/api/lookup/*` (ver seções Clientes e Documentos) |
+| `colaboradores` | Colaboradores e arquivos | `/api/colaboradores/*` (ver seção Colaboradores e Documentos) |
 | `fornecedores` | Fornecedores (Compras) | (etapa 2) |
 | `usuarios` | Usuários | `/api/users/*` (ver: GET; criar: POST; editar: PATCH e senha; excluir: DELETE) |
 | `grupos` | Grupos e permissões | `/api/groups/*` (ver: GET e `GET /api/permissions`; criar/editar/excluir) |
@@ -368,7 +368,7 @@ Resposta: `{ data: (Cliente & { veiculosCount: number })[], meta }`.
 
 ### `DELETE /api/clientes/:id` → 204
 
-Exclui o cliente **e os veículos dele**. Quando existir OS (parte 3), cliente com OS vai dar 409 `CLIENTE_HAS_OS`.
+Exclui o cliente **com os veículos e os documentos dele (arquivos apagados do storage)**. Quando existir OS (parte 3), cliente com OS vai dar 409 `CLIENTE_HAS_OS`.
 
 ### Veículos
 
@@ -391,6 +391,73 @@ Exclui o cliente **e os veículos dele**. Quando existir OS (parte 3), cliente c
   404 `CEP_NOT_FOUND`; falha → 502 `CEP_LOOKUP_FAILED`.
 - Cache de 24 h em memória; **20 consultas/min por usuário** → 429 `RATE_LIMITED` com `Retry-After`.
   Em 502, o front deixa preencher à mão.
+
+## Colaboradores
+
+Sem exclusão: `PATCH { "ativo": false }` inativa. CPF, celular e CEP só com dígitos (aceita máscara na entrada).
+
+| Rota | Permissão |
+|---|---|
+| `GET /api/colaboradores`, `GET /api/colaboradores/:id` | `colaboradores.ver` |
+| `GET /api/colaboradores/ativos` | `colaboradores.ver` **ou** `ordens_servico.ver/criar/editar` |
+| `POST /api/colaboradores` | `colaboradores.criar` |
+| `PATCH /api/colaboradores/:id` | `colaboradores.editar` |
+
+`Colaborador = { id, nomeCompleto, cpf, rg, celular, email, cep, rua, numero, bairro, dataNascimento ("YYYY-MM-DD"|null), ativo, createdAt, updatedAt }`.
+
+Entrada (`POST`; no `PATCH` tudo opcional): `nomeCompleto` obrigatório ≤150; `cpf` (DV válido); `rg` ≤20; `celular` 10/11 dígitos;
+`email`; `cep` 8 dígitos; `rua` ≤150; `numero` ≤20; `bairro` ≤100; `dataNascimento` `YYYY-MM-DD`; `ativo` (padrão `true`).
+Vazio (`""`) vira `null`.
+
+`GET /api/colaboradores`: `page`, `pageSize` (**15**), `search` (nome; CPF/celular pelos dígitos, a partir de 3), `ativo=true|false`.
+Ordem: nome (pt-BR). Resposta `{ data: Colaborador[], meta }`.
+
+`GET /api/colaboradores/ativos` → `{ data: [{ id, nomeCompleto }] }` (ativos, por nome; para a seleção de funcionários da OS).
+
+## Documentos (colaboradores e clientes)
+
+A mesma API nos dois escopos: troque `<escopo>` por `colaboradores` ou `clientes`. Os **tipos** de documento são cadastrados
+pelo usuário, separados por escopo. Arquivos no storage (RustFS), baixados pela API (proxy).
+
+| Rota | Permissão (`<modulo>` = `colaboradores` ou `clientes`) |
+|---|---|
+| `GET /api/<escopo>/doc-tipos`, `GET /api/<escopo>/:id/documentos`, `GET …/documentos/:docId/download` | `<modulo>.ver` |
+| `POST /api/<escopo>/doc-tipos`, `PATCH /api/<escopo>/doc-tipos/:tipoId` | `<modulo>.editar` |
+| `POST /api/<escopo>/:id/documentos` (upload), `PATCH /api/<escopo>/:id/documentos/:docId` | `<modulo>.editar` |
+| `DELETE /api/<escopo>/doc-tipos/:tipoId`, `DELETE /api/<escopo>/:id/documentos/:docId` | `<modulo>.excluir` |
+
+### Tipos
+
+- `GET` → `{ data: [{ id, nome, documentosCount }] }` (ordem nome).
+- `POST`/`PATCH` `{ nome }` (≤80) → `DocTipo`. Nome repetido no escopo (sem diferenciar caixa) → **409 `DOC_TIPO_EXISTS`**
+  (`details: [{ path: "nome" }]`).
+- `DELETE` → 204; tipo com documentos → **409 `DOC_TIPO_IN_USE`**. Tipo de outro escopo → 404.
+
+### Documento
+
+```json
+{ "id": "cm…", "tipo": { "id": "cm…", "nome": "CNH" }, "data": "2026-12-14", "observacao": null,
+  "fileName": "cnh.pdf", "mimeType": "application/pdf", "size": 123456,
+  "createdAt": "…", "createdBy": { "id": "…", "name": "Fulano" } }
+```
+
+**Upload** `POST /api/<escopo>/:id/documentos`, `multipart/form-data`. Os **campos vêm antes dos arquivos**:
+- `tipoId` (obrigatório, do mesmo escopo; senão 400 `details: [{ path: "tipoId", message: "Tipo de documento inválido" }]`);
+- `data` `YYYY-MM-DD` (padrão **hoje em America/Sao_Paulo**);
+- `observacao` ≤500;
+- um ou mais arquivos (campo `files`, até **10 por envio**).
+
+Cada arquivo vira **um documento** com os mesmos tipo/data/observação → 201 `{ data: Documento[] }`. Tipos aceitos: PDF, PNG, JPEG,
+XLSX, XLSM, até **10 MB** cada (415 `FILE_TYPE_NOT_ALLOWED`, 413 `FILE_TOO_LARGE`; mais de 10 arquivos → 409 `ATTACHMENT_LIMIT`).
+Tudo ou nada: se algo falhar, nada fica gravado nem no storage. Storage não configurado → 503 `STORAGE_UNAVAILABLE`.
+
+**Lista** `GET /api/<escopo>/:id/documentos?page=&pageSize=&ano=&mes=&tipoId=`: `pageSize` padrão **10**; `mes` exige `ano`;
+ordem data desc. Resposta `{ data: Documento[], meta, porTipo: [{ tipoId, nome, count }] }`. `porTipo` conta no período (ano/mês)
+**sem** o filtro de tipo e sem paginação (para os chips de contagem por tipo).
+
+`PATCH …/documentos/:docId` `{ tipoId?, data?, observacao? }` → `Documento`. `DELETE` → 204 (apaga o arquivo também).
+`GET …/documentos/:docId/download?inline=true` → o arquivo (`inline` só para PDF/PNG/JPEG; senão `attachment`).
+Documento de outro dono pela URL → 404. Vínculo de documento de cliente com OS: parte 4.
 
 ## Padrão de anexos (todos os módulos)
 

@@ -98,6 +98,11 @@ export interface ReceiveOptions {
   max: number;
   /** Texto do erro de limite: "<what> no máximo N anexos". */
   what: string;
+  /**
+   * Campos de texto do multipart (enviados ANTES dos arquivos), entregues uma vez, antes de qualquer arquivo subir ao storage.
+   * Pode validar e lançar (400): nada é gravado.
+   */
+  onFields?: (fields: Record<string, string>) => void | Promise<void>;
   /** Grava no banco (em transação, rechecando o limite). Lança limitError se estourar. */
   persist: (uploaded: Uploaded[], limit: (now: number) => AppError) => Promise<void>;
 }
@@ -117,7 +122,19 @@ export async function receiveUploads(request: FastifyRequest, storage: Storage, 
 
   try {
     const parts = request.files({ limits: { fileSize: ATTACHMENT_MAX_BYTES, files: max + 1, fields: 20 } });
+    let fieldsSeen = false;
     for await (const part of parts) {
+      if (!fieldsSeen) {
+        fieldsSeen = true;
+        if (opts.onFields) {
+          try {
+            await opts.onFields(textFields(part.fields));
+          } catch (err) {
+            part.file.resume();
+            throw err;
+          }
+        }
+      }
       fileName = displayName(part.filename);
       if (current + uploaded.length >= max) {
         part.file.resume();
@@ -149,6 +166,17 @@ export async function receiveUploads(request: FastifyRequest, storage: Storage, 
     throw mapMultipartError(err, fileName, limit(current));
   }
   return uploaded;
+}
+
+/** Só os campos de texto (o último valor, se repetido). */
+function textFields(fields: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, raw] of Object.entries(fields)) {
+    const last = Array.isArray(raw) ? raw[raw.length - 1] : raw;
+    const v = last as { type?: string; value?: unknown } | undefined;
+    if (v?.type === "field" && typeof v.value === "string") out[name] = v.value;
+  }
+  return out;
 }
 
 function mapMultipartError(err: unknown, fileName: string, limitErr: AppError): unknown {

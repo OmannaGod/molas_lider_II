@@ -8,3 +8,7 @@ export * from "./br";
 export * from "./attachments";
 export * from "./clientes";
 export * from "./lookup";
+export * from "./fields";
+export * from "./dates";
+export * from "./colaboradores";
+export * from "./documentos";

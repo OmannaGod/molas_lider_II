@@ -21,6 +21,9 @@ export const ERROR_CODES = {
   // clientes e veículos
   PLACA_IN_USE: "PLACA_IN_USE",
   CLIENTE_HAS_OS: "CLIENTE_HAS_OS",
+  // documentos
+  DOC_TIPO_EXISTS: "DOC_TIPO_EXISTS",
+  DOC_TIPO_IN_USE: "DOC_TIPO_IN_USE",
   // consultas externas
   CNPJ_NOT_FOUND: "CNPJ_NOT_FOUND",
   CNPJ_LOOKUP_FAILED: "CNPJ_LOOKUP_FAILED",

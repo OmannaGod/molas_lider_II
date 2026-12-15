@@ -3,7 +3,6 @@ import Fastify, { type FastifyInstance } from "fastify";
 import multipartPlugin from "@fastify/multipart";
 import { ATTACHMENT_MAX_BYTES } from "@molas/shared";
 import { registerErrorHandling } from "../src/plugins/error-handler";
-import type { Storage } from "../src/lib/storage";
 import {
   contentDisposition,
   displayName,
@@ -15,7 +14,7 @@ import {
   storageName,
   type Uploaded,
 } from "../src/lib/uploads";
-import { PDF, PNG, ZIP, multipart, pad, type FilePart } from "./multipart";
+import { PDF, PNG, ZIP, memoryStorage, multipart, pad, type FilePart } from "./multipart";
 
 describe("nomes e tipos", () => {
   it("displayName: sem pasta, sem controle, até 255", () => {
@@ -56,28 +55,6 @@ describe("nomes e tipos", () => {
 });
 
 // ---------- receiveUploads (multipart real, storage em memória) ----------
-
-function memoryStorage(): Storage & { objects: Map<string, Buffer> } {
-  const objects = new Map<string, Buffer>();
-  return {
-    bucket: "mem",
-    objects,
-    async put(key, body) {
-      objects.set(key, body);
-    },
-    async get() {
-      return null;
-    },
-    async delete(key) {
-      objects.delete(key);
-    },
-    async deleteMany(keys) {
-      keys.forEach((k) => objects.delete(k));
-      return [];
-    },
-    async ensureBucket() {},
-  };
-}
 
 describe("receiveUploads", () => {
   let app: FastifyInstance;

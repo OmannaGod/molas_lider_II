@@ -1,3 +1,5 @@
+import { Readable } from "node:stream";
+import type { Storage } from "../src/lib/storage";
 /** Helpers de teste para uploads multipart (reaproveitar nos módulos com anexos). */
 
 const pad = (head: Buffer | string, size = 2048) => {
@@ -30,4 +32,28 @@ export function multipart(files: FilePart[], fields: Record<string, string> = {}
   }
   chunks.push(Buffer.from(`--${boundary}--\r\n`));
   return { payload: Buffer.concat(chunks), headers: { "content-type": `multipart/form-data; boundary=${boundary}` } };
+}
+
+/** Storage em memória para testes de upload/download. */
+export function memoryStorage(): Storage & { objects: Map<string, Buffer> } {
+  const objects = new Map<string, Buffer>();
+  return {
+    bucket: "mem",
+    objects,
+    async put(key, body) {
+      objects.set(key, body);
+    },
+    async get(key) {
+      const buf = objects.get(key);
+      return buf ? { body: Readable.from(buf), contentLength: buf.length } : null;
+    },
+    async delete(key) {
+      objects.delete(key);
+    },
+    async deleteMany(keys) {
+      keys.forEach((k) => objects.delete(k));
+      return [];
+    },
+    async ensureBucket() {},
+  };
 }

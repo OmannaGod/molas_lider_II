@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { UFS, isValidCnpj, isValidCpf, onlyDigits, placaSchema } from "./br";
+import { UFS, isValidCnpj, isValidCpf, placaSchema } from "./br";
+import { blankToNull, cepDigits, optionalDigits, optionalEmail, optionalText, phoneDigits } from "./fields";
 import { paginationMetaSchema, paginationQuerySchema } from "./pagination";
 
 export const TIPOS_CLIENTE = ["FISICA", "JURIDICA"] as const;
@@ -13,42 +14,27 @@ export const INDICADORES_IE = [1, 2, 9] as const;
 
 // ---------- campos ----------
 
-const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
-
-const text = (max: number) =>
-  z.preprocess(blankToNull, z.string().trim().max(max, `Máximo de ${max} caracteres`).nullable());
-
-/** Só dígitos; vazio vira null. */
-const digits = (check: (d: string) => boolean, message: string) =>
-  z.preprocess(
-    (v) => (typeof v === "string" ? onlyDigits(v) || null : v),
-    z.string().refine(check, message).nullable(),
-  );
-
 const fields = {
   nome: z.string({ error: "Informe o nome" }).trim().min(1, "Informe o nome").max(150, "Máximo de 150 caracteres"),
   tipo: z.enum(TIPOS_CLIENTE, { error: "Tipo deve ser FISICA ou JURIDICA" }),
-  razaoSocial: text(150),
+  razaoSocial: optionalText(150),
   /** CPF (FISICA) ou CNPJ (JURIDICA); conferido junto com o tipo em clienteRuleIssues. */
-  documento: digits((d) => d.length === 11 || d.length === 14, "Documento deve ser CPF (11) ou CNPJ (14 dígitos)"),
-  inscricaoEstadual: text(30),
-  inscricaoMunicipal: text(30),
-  telefone: digits((d) => d.length === 10 || d.length === 11, "Telefone deve ter 10 ou 11 dígitos com DDD"),
-  email: z.preprocess(
-    blankToNull,
-    z.string().trim().toLowerCase().max(150).pipe(z.email("E-mail inválido")).nullable(),
-  ),
-  cep: digits((d) => d.length === 8, "CEP deve ter 8 dígitos"),
-  rua: text(150),
-  numero: text(20),
-  complemento: text(100),
-  bairro: text(100),
-  cidade: text(100),
+  documento: optionalDigits((d) => d.length === 11 || d.length === 14, "Documento deve ser CPF (11) ou CNPJ (14 dígitos)"),
+  inscricaoEstadual: optionalText(30),
+  inscricaoMunicipal: optionalText(30),
+  telefone: phoneDigits(),
+  email: optionalEmail(),
+  cep: cepDigits(),
+  rua: optionalText(150),
+  numero: optionalText(20),
+  complemento: optionalText(100),
+  bairro: optionalText(100),
+  cidade: optionalText(100),
   uf: z.preprocess(
     (v) => (typeof v === "string" ? v.trim().toUpperCase() || null : v),
     z.enum(UFS, { error: "UF inválida" }).nullable(),
   ),
-  codigoMunicipioIbge: digits((d) => d.length === 7, "Código IBGE deve ter 7 dígitos"),
+  codigoMunicipioIbge: optionalDigits((d) => d.length === 7, "Código IBGE deve ter 7 dígitos"),
   regimeTributario: z.preprocess(blankToNull, z.enum(REGIMES_TRIBUTARIOS, { error: "Regime deve ser SIMPLES, PRESUMIDO ou REAL" }).nullable()),
   simplesNacional: z.boolean(),
   retemIss: z.boolean(),

@@ -1,0 +1,56 @@
+import type { ClienteListItem, CnpjLookup, MeResponse } from '@molas/shared'
+
+export const cliente = (over: Partial<ClienteListItem> = {}): ClienteListItem => ({
+  id: 'c1',
+  nome: 'Transportes Silva',
+  tipo: 'JURIDICA',
+  razaoSocial: 'Silva Transportes LTDA',
+  documento: '11222333000181',
+  inscricaoEstadual: null,
+  inscricaoMunicipal: null,
+  telefone: '12998765432',
+  email: 'contato@silva.com.br',
+  cep: '12300000',
+  rua: 'Rua das Flores',
+  numero: '10',
+  complemento: null,
+  bairro: 'Centro',
+  cidade: 'Jacareí',
+  uf: 'SP',
+  codigoMunicipioIbge: '3524402',
+  regimeTributario: 'SIMPLES',
+  simplesNacional: true,
+  retemIss: false,
+  consumidorFinal: false,
+  indicadorIe: 9,
+  createdAt: '',
+  updatedAt: '',
+  veiculosCount: 2,
+  ...over,
+})
+
+export const lookup: CnpjLookup = {
+  cnpj: '11222333000181',
+  razaoSocial: 'SILVA TRANSPORTES LTDA',
+  nomeFantasia: 'TRANSPORTES SILVA',
+  telefone: '1233334444',
+  email: null,
+  cep: '12300000',
+  rua: 'RUA DAS FLORES',
+  numero: '10',
+  complemento: null,
+  bairro: 'CENTRO',
+  cidade: 'JACAREI',
+  uf: 'SP',
+  codigoMunicipioIbge: '3524402',
+  situacaoCadastral: 'ATIVA',
+  existingClienteId: null,
+}
+
+export const me = (permissions: string[]): MeResponse => ({
+  user: { id: 'u', name: 'Ana', email: 'a@b.c' },
+  group: null,
+  role: null,
+  isAdmin: false,
+  permissions,
+})

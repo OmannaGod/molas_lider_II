@@ -25,3 +25,15 @@ export function formatPhone(value: string): string {
 
 /** 01310100 → 01310-100. */
 export const formatCep = (value: string) => applyPattern(onlyDigits(value).slice(0, 8), '#####-###')
+
+/** 12345678909 → 123.456.789-09. */
+export const formatCpf = (value: string) => applyPattern(onlyDigits(value).slice(0, 11), '###.###.###-##')
+
+/** CPF (pessoa física) ou CNPJ (jurídica), conforme o tipo do cliente. */
+export const formatDocumento = (value: string, tipo: 'FISICA' | 'JURIDICA') => (tipo === 'FISICA' ? formatCpf(value) : formatCnpj(value))
+
+/** Placa em maiúsculas: antiga ABC1234 → ABC-1234; Mercosul ABC1D23 fica sem hífen. */
+export function formatPlaca(value: string): string {
+  const v = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7)
+  return /^[A-Z]{3}\d{4}$/.test(v) ? `${v.slice(0, 3)}-${v.slice(3)}` : v
+}

@@ -1,4 +1,4 @@
-import { formatCep, formatCnpj, formatPhone } from '@/lib/masks'
+import { formatCep, formatCnpj, formatCpf, formatDocumento, formatPhone, formatPlaca } from '@/lib/masks'
 
 describe('formatCnpj', () => {
   it('mascara enquanto digita', () => {
@@ -34,5 +34,27 @@ describe('formatCep', () => {
     expect(formatCep('01310')).toBe('01310')
     expect(formatCep('01310100')).toBe('01310-100')
     expect(formatCep('013101009')).toBe('01310-100')
+  })
+})
+
+describe('formatCpf / formatDocumento', () => {
+  it('CPF parcial e completo', () => {
+    expect(formatCpf('123')).toBe('123')
+    expect(formatCpf('1234567')).toBe('123.456.7')
+    expect(formatCpf('123456789091')).toBe('123.456.789-09')
+  })
+  it('documento conforme o tipo', () => {
+    expect(formatDocumento('12345678909', 'FISICA')).toBe('123.456.789-09')
+    expect(formatDocumento('11222333000181', 'JURIDICA')).toBe('11.222.333/0001-81')
+  })
+})
+
+describe('formatPlaca', () => {
+  it('antiga com hífen, Mercosul sem', () => {
+    expect(formatPlaca('abc1234')).toBe('ABC-1234')
+    expect(formatPlaca('ABC-1234')).toBe('ABC-1234')
+    expect(formatPlaca('abc1d23')).toBe('ABC1D23')
+    expect(formatPlaca('ab c')).toBe('ABC')
+    expect(formatPlaca('ABC12345')).toBe('ABC-1234')
   })
 })

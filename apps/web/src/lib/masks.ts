@@ -29,8 +29,11 @@ export const formatCep = (value: string) => applyPattern(onlyDigits(value).slice
 /** 12345678909 → 123.456.789-09. */
 export const formatCpf = (value: string) => applyPattern(onlyDigits(value).slice(0, 11), '###.###.###-##')
 
-/** CPF (pessoa física) ou CNPJ (jurídica), conforme o tipo do cliente. */
-export const formatDocumento = (value: string, tipo: 'FISICA' | 'JURIDICA') => (tipo === 'FISICA' ? formatCpf(value) : formatCnpj(value))
+/** CPF (pessoa física) ou CNPJ (jurídica), conforme o tipo do cliente; sem tipo, pelo nº de dígitos. */
+export function formatDocumento(value: string, tipo?: 'FISICA' | 'JURIDICA'): string {
+  const fisica = tipo ? tipo === 'FISICA' : onlyDigits(value).length <= 11
+  return fisica ? formatCpf(value) : formatCnpj(value)
+}
 
 /** Placa em maiúsculas: antiga ABC1234 → ABC-1234; Mercosul ABC1D23 fica sem hífen. */
 export function formatPlaca(value: string): string {

@@ -58,3 +58,10 @@ describe('formatPlaca', () => {
     expect(formatPlaca('ABC12345')).toBe('ABC-1234')
   })
 })
+
+describe('formatDocumento sem tipo', () => {
+  it('decide pelo número de dígitos', () => {
+    expect(formatDocumento('52998224725')).toBe('529.982.247-25')
+    expect(formatDocumento('11222333000181')).toBe('11.222.333/0001-81')
+  })
+})

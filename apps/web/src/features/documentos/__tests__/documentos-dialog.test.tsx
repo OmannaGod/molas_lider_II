@@ -14,6 +14,7 @@ const doc = (over: Partial<Documento> = {}): Documento => ({
   tipo: { id: 't1', nome: 'CNH' },
   data: '2026-12-10',
   observacao: 'Renovada',
+  osNumero: null,
   fileName: 'cnh.pdf',
   mimeType: 'application/pdf',
   size: 2048,

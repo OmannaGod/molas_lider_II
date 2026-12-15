@@ -35,12 +35,17 @@ describe("colaboradores", () => {
     expect((await call(app, "DELETE", `/api/colaboradores/${c.id}`, admin)).statusCode).toBe(404);
     expect((await call(app, "GET", "/api/colaboradores/nao-existe", admin)).statusCode).toBe(404);
     expect((await call(app, "PATCH", "/api/colaboradores/nao-existe", admin, { rg: "1" })).statusCode).toBe(404);
+    const rg = await criar({ nomeCompleto: "Rita", rg: " 39.567.553-x " });
+    expect(rg.rg).toBe("39567553X");
+    const rgUpd = await call(app, "PATCH", `/api/colaboradores/${rg.id}`, admin, { rg: "12.345.678-9" });
+    expect(rgUpd.json().rg).toBe("123456789");
+    expect((await call(app, "PATCH", `/api/colaboradores/${rg.id}`, admin, { rg: " - . " })).json().rg).toBeNull();
     const bad = await call(app, "POST", "/api/colaboradores", admin, { nomeCompleto: "X", cpf: "11111111111" });
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error.details).toContainEqual(expect.objectContaining({ path: "cpf" }));
   });
 
-  it("lista: ordem por nome pt-BR, busca nome/cpf/celular, filtro ativo, 15 por página", async () => {
+  it("lista: ordem por nome pt-BR, busca nome/cpf/celular/rg, filtro ativo, 15 por página", async () => {
     await criar({ nomeCompleto: "bruno lima", cpf: "52998224725" });
     await criar({ nomeCompleto: "Álvaro Souza", celular: "12988887777" });
     const inat = await criar({ nomeCompleto: "Carlos Melo" });
@@ -64,6 +69,9 @@ describe("colaboradores", () => {
       { id: expect.any(String), nomeCompleto: "Álvaro Souza" },
       { id: expect.any(String), nomeCompleto: "bruno lima" },
     ]);
+    await criar({ nomeCompleto: "Dora RG", rg: "39567553X" });
+    expect(await names("search=39.567.553")).toEqual(["Dora RG"]);
+    expect(await names("search=39")).toEqual([]);
   });
 
   it("permissões: ver lê; criar não edita; /ativos também para quem mexe com OS", async () => {

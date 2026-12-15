@@ -67,3 +67,24 @@ describe("migração 20261215020000_os_excluir_com_ver", () => {
     expect(await keysOf(verExcluir.id)).toEqual(["ordens_servico.ver"]);
   });
 });
+
+describe("migração 20261215040000_rg_normalizado", () => {
+  const M = "20261215040000_rg_normalizado";
+  it("normaliza só os RGs que viram 8-9 caracteres (dígitos, último pode ser X); o resto fica igual", async () => {
+    const casos: [string | null, string | null][] = [
+      ["39.567.553-4", "395675534"],
+      ["12.345.678-x", "12345678X"],
+      ["1234567-8", "12345678"],
+      ["395675534", "395675534"],
+      ["MG-12.345.678", "MG-12.345.678"],
+      ["1.234.567", "1.234.567"],
+      ["12.345.678.901", "12.345.678.901"],
+      [null, null],
+    ];
+    const ids: string[] = [];
+    for (const [rg] of casos) ids.push((await prisma.colaborador.create({ data: { nomeCompleto: "C", rg } })).id);
+    await runMigration(M);
+    for (const [i, [, esperado]] of casos.entries())
+      expect((await prisma.colaborador.findUniqueOrThrow({ where: { id: ids[i] } })).rg).toBe(esperado);
+  });
+});

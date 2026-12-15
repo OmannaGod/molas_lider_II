@@ -42,7 +42,7 @@ export async function listColaboradores(prisma: PrismaClient, q: ListQuery): Pro
   if (q.search) {
     or.push({ nomeCompleto: { contains: escapeLike(q.search), mode: "insensitive" } });
     const digits = onlyDigits(q.search);
-    if (digits.length >= 3) or.push({ cpf: { contains: digits } }, { celular: { contains: digits } });
+    if (digits.length >= 3) or.push({ cpf: { contains: digits } }, { celular: { contains: digits } }, { rg: { contains: digits } });
   }
   const where: Prisma.ColaboradorWhereInput = {
     ...(q.ativo !== undefined ? { ativo: q.ativo } : {}),

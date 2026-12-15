@@ -16,6 +16,16 @@ export const optionalDigits = (check: (d: string) => boolean, message: string) =
     z.string().refine(check, message).nullable(),
   );
 
+/** RG sem máscara: tira ponto, traço e espaços, letras maiúsculas (ex.: "12.345.678-x" → "12345678X"). */
+export const normalizeRg = (value: string): string => value.replace(/[.\-\s]/g, "").toUpperCase();
+
+/** RG opcional, gravado normalizado (`normalizeRg`, máx. 20); vazio → null. Aceita RG de outros estados. */
+export const optionalRg = () =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? normalizeRg(v) || null : v),
+    z.string().max(20, "Máximo de 20 caracteres").nullable(),
+  );
+
 export const optionalEmail = () =>
   z.preprocess(blankToNull, z.string().trim().toLowerCase().max(150).pipe(z.email("E-mail inválido")).nullable());
 

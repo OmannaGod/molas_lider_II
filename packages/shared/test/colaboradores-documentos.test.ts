@@ -28,6 +28,14 @@ describe("datas", () => {
 });
 
 describe("colaborador", () => {
+  it("rg: tira ponto, traço e espaço, X maiúsculo; vazio → null; máx. 20", () => {
+    expect(createColaboradorSchema.parse({ nomeCompleto: "A", rg: " 12.345.678-x " }).rg).toBe("12345678X");
+    expect(updateColaboradorSchema.parse({ rg: "MG 12.345" }).rg).toBe("MG12345");
+    expect(updateColaboradorSchema.parse({ rg: " .- " }).rg).toBeNull();
+    expect(updateColaboradorSchema.parse({ rg: null }).rg).toBeNull();
+    expect(updateColaboradorSchema.safeParse({ rg: "1".repeat(21) }).success).toBe(false);
+    expect(updateColaboradorSchema.parse({ rg: "1.".repeat(20) }).rg).toBe("1".repeat(20));
+  });
   it("normaliza, aplica padrões e valida", () => {
     expect(
       createColaboradorSchema.parse({ nomeCompleto: " João da Silva ", cpf: "529.982.247-25", celular: "(12) 99876-5432", rg: "", dataNascimento: "1990-05-01" }),

@@ -419,11 +419,11 @@ Sem exclusão: `PATCH { "ativo": false }` inativa. CPF, celular e CEP só com d�
 
 `Colaborador = { id, nomeCompleto, cpf, rg, celular, email, cep, rua, numero, bairro, dataNascimento ("YYYY-MM-DD"|null), ativo, createdAt, updatedAt }`.
 
-Entrada (`POST`; no `PATCH` tudo opcional): `nomeCompleto` obrigatório ≤150; `cpf` (DV válido); `rg` ≤20; `celular` 10/11 dígitos;
+Entrada (`POST`; no `PATCH` tudo opcional): `nomeCompleto` obrigatório ≤150; `cpf` (DV válido); `rg` ≤20, gravado **normalizado** (sem ponto, traço e espaços; letras maiúsculas: `"12.345.678-x"` → `"12345678X"`; o front formata); `celular` 10/11 dígitos;
 `email`; `cep` 8 dígitos; `rua` ≤150; `numero` ≤20; `bairro` ≤100; `dataNascimento` `YYYY-MM-DD`; `ativo` (padrão `true`).
 Vazio (`""`) vira `null`.
 
-`GET /api/colaboradores`: `page`, `pageSize` (**15**), `search` (nome; CPF/celular pelos dígitos, a partir de 3), `ativo=true|false`.
+`GET /api/colaboradores`: `page`, `pageSize` (**15**), `search` (nome; CPF/celular/RG pelos dígitos, a partir de 3), `ativo=true|false`.
 Ordem: nome (pt-BR). Resposta `{ data: Colaborador[], meta }`.
 
 `GET /api/colaboradores/ativos` → `{ data: [{ id, nomeCompleto }] }` (ativos, por nome; para a seleção de funcionários da OS).

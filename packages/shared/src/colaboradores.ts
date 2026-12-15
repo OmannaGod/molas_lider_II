@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isValidCpf } from "./br";
 import { isoDateSchema } from "./dates";
-import { cepDigits, optionalDigits, optionalEmail, optionalText, phoneDigits, queryBoolean } from "./fields";
+import { cepDigits, optionalDigits, optionalEmail, optionalRg, optionalText, phoneDigits, queryBoolean } from "./fields";
 import { paginationMetaSchema, paginationQuerySchema } from "./pagination";
 
 const fields = {
@@ -11,7 +11,7 @@ const fields = {
     .min(1, "Informe o nome completo")
     .max(150, "Máximo de 150 caracteres"),
   cpf: optionalDigits((d) => isValidCpf(d), "CPF inválido"),
-  rg: optionalText(20),
+  rg: optionalRg(),
   celular: phoneDigits(),
   email: optionalEmail(),
   cep: cepDigits(),

@@ -60,9 +60,7 @@ describe("GET /api/permissions", () => {
       module: "ordens_servico",
       label: "Ordens de serviço e orçamentos",
       permissions: [
-        { key: "ordens_servico.ver", label: "Ver ordens de serviço e orçamentos" },
-        { key: "ordens_servico.criar", label: "Criar ordens de serviço e orçamentos" },
-        { key: "ordens_servico.editar", label: "Editar ordens de serviço e orçamentos" },
+        { key: "ordens_servico.ver", label: "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir)" },
         { key: "ordens_servico.excluir", label: "Excluir ordens de serviço e orçamentos" },
       ],
     });

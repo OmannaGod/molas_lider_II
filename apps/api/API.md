@@ -288,9 +288,7 @@ Catálogo para montar os checkboxes, agrupado por módulo, na ordem de exibiçã
 {
   "modules": [
     { "module": "ordens_servico", "label": "Ordens de serviço e orçamentos", "permissions": [
-      { "key": "ordens_servico.ver", "label": "Ver ordens de serviço e orçamentos" },
-      { "key": "ordens_servico.criar", "label": "Criar ordens de serviço e orçamentos" },
-      { "key": "ordens_servico.editar", "label": "Editar ordens de serviço e orçamentos" },
+      { "key": "ordens_servico.ver", "label": "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir)" },
       { "key": "ordens_servico.excluir", "label": "Excluir ordens de serviço e orçamentos" }
     ] },
     "... cobrancas, clientes, colaboradores, fornecedores, usuarios, grupos (mesma forma)"
@@ -318,7 +316,7 @@ aplica a máscara na tela e pode mandar com máscara (a API tira). Campos de tex
 | `PATCH /api/clientes/:id`, `POST /api/clientes/:id/veiculos`, `PATCH /api/veiculos/:id`, `DELETE /api/veiculos/:id` | `clientes.editar` |
 | `DELETE /api/clientes/:id` | `clientes.excluir` |
 | `GET /api/lookup/cnpj/:cnpj`, `GET /api/lookup/cep/:cep` | `clientes.criar`/`clientes.editar` **ou** `fornecedores.criar`/`fornecedores.editar` |
-| `GET /api/lookup/clientes`, `GET /api/lookup/clientes/:id/veiculos` | `clientes.ver` **ou** `ordens_servico.ver`/`criar`/`editar` |
+| `GET /api/lookup/clientes`, `GET /api/lookup/clientes/:id/veiculos` | `clientes.ver` **ou** `ordens_servico.ver` |
 | `GET /api/lookup/clientes/:id/ordens-servico` | `ordens_servico.ver` **ou** `clientes.ver` |
 
 ### Cliente (resposta)
@@ -415,7 +413,7 @@ Sem exclusão: `PATCH { "ativo": false }` inativa. CPF, celular e CEP só com d�
 | Rota | Permissão |
 |---|---|
 | `GET /api/colaboradores`, `GET /api/colaboradores/:id` | `colaboradores.ver` |
-| `GET /api/colaboradores/ativos` | `colaboradores.ver` **ou** `ordens_servico.ver/criar/editar` |
+| `GET /api/colaboradores/ativos` | `colaboradores.ver` **ou** `ordens_servico.ver` |
 | `POST /api/colaboradores` | `colaboradores.criar` |
 | `PATCH /api/colaboradores/:id` | `colaboradores.editar` |
 
@@ -514,10 +512,14 @@ número/código ('contém'): só dígitos casa o número puro ou com 4 dígitos 
 | Rota | Permissão |
 |---|---|
 | `GET /api/ordens-servico`, `GET /:numero`, `GET /graficos/mensal` | `ordens_servico.ver` |
-| `POST /api/ordens-servico` | `ordens_servico.criar` |
-| `PATCH /:numero`, `POST /:numero/converter`, `PUT\|DELETE /:numero/desconto`, itens, pagamentos, pendências | `ordens_servico.editar` |
+| `POST /api/ordens-servico`, `PATCH /:numero`, `POST /:numero/converter`, `PUT\|DELETE /:numero/desconto`, itens, pagamentos, pendências | `ordens_servico.ver` |
 | `DELETE /:numero` | `ordens_servico.excluir` |
-| `GET /api/colaboradores/ativos` (funcionários para a OS) | `colaboradores.ver` ou `ordens_servico.ver/criar/editar` |
+| `GET /api/colaboradores/ativos` (funcionários para a OS) | `colaboradores.ver` ou `ordens_servico.ver` |
+
+Como no postomolas, **quem acessa a OS (`ordens_servico.ver`) faz tudo nela** (criar, editar, itens, desconto, pagamentos,
+pendências, converter orçamento, imprimir). Só **excluir** é separado (`ordens_servico.excluir`, destrutivo). As chaves
+`ordens_servico.criar`/`editar` **não existem mais**: a migração `20261215010000_os_permissao_unica` deu `ordens_servico.ver`
+a quem tinha uma delas e as removeu.
 
 ### Cabeçalho
 

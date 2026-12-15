@@ -26,12 +26,7 @@ const can = {
   editar: { access: access.any(PERMISSIONS.COLABORADORES_EDITAR) },
   /** Seleção de funcionários na OS. */
   ativos: {
-    access: access.any(
-      PERMISSIONS.COLABORADORES_VER,
-      PERMISSIONS.ORDENS_SERVICO_VER,
-      PERMISSIONS.ORDENS_SERVICO_CRIAR,
-      PERMISSIONS.ORDENS_SERVICO_EDITAR,
-    ),
+    access: access.any(PERMISSIONS.COLABORADORES_VER, PERMISSIONS.ORDENS_SERVICO_VER),
   },
 };
 

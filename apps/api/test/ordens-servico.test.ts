@@ -263,19 +263,32 @@ describe("exclusões e vínculos", () => {
 });
 
 describe("permissões", () => {
-  it("ver lê; criar cria; editar mexe em itens/pagamentos; excluir exclui", async () => {
-    const o = await criarOs();
+  it("como no postomolas: ordens_servico.ver faz tudo na OS, menos excluir; excluir é separado", async () => {
+    const o = await criarOs({ tipo: "ORCAMENTO" });
     await createTestUser({ email: "ver@t.local", groupKey: "VER", permissions: [PERMISSIONS.ORDENS_SERVICO_VER] });
-    await createTestUser({ email: "criar@t.local", groupKey: "CRIAR", permissions: [PERMISSIONS.ORDENS_SERVICO_CRIAR] });
+    await createTestUser({ email: "exc@t.local", groupKey: "EXC", permissions: [PERMISSIONS.ORDENS_SERVICO_EXCLUIR] });
+    await createTestUser({ email: "nada@t.local", groupKey: "NADA", permissions: [PERMISSIONS.COBRANCAS_VER] });
     const ver = await loginAs(app, "ver@t.local");
-    const criar = await loginAs(app, "criar@t.local");
-    expect((await call(app, "GET", "/api/ordens-servico", ver)).statusCode).toBe(200);
-    expect((await call(app, "GET", os(o.numero), ver)).statusCode).toBe(200);
-    expect((await call(app, "GET", "/api/ordens-servico/graficos/mensal?ano=2026", ver)).statusCode).toBe(200);
-    expect((await call(app, "POST", os(o.numero, "/servicos"), ver, { quantidade: 1, descricao: "S", valorUnitario: 1 })).statusCode).toBe(403);
-    expect((await call(app, "POST", "/api/ordens-servico", criar, { clienteId })).statusCode).toBe(201);
-    expect((await call(app, "PATCH", os(o.numero), criar, { nf: "1" })).statusCode).toBe(403);
-    expect((await call(app, "DELETE", os(o.numero), criar)).statusCode).toBe(403);
-    expect((await call(app, "GET", "/api/ordens-servico", criar)).statusCode).toBe(403);
+    const exc = await loginAs(app, "exc@t.local");
+    const nada = await loginAs(app, "nada@t.local");
+    const st = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, cookie: string, body?: object) =>
+      (await call(app, method, url, cookie, body)).statusCode;
+
+    expect(await st("GET", "/api/ordens-servico", ver)).toBe(200);
+    expect(await st("GET", os(o.numero), ver)).toBe(200);
+    expect(await st("GET", "/api/ordens-servico/graficos/mensal?ano=2026", ver)).toBe(200);
+    expect(await st("POST", "/api/ordens-servico", ver, { clienteId })).toBe(201);
+    expect(await st("PATCH", os(o.numero), ver, { nf: "1" })).toBe(200);
+    expect(await st("POST", os(o.numero, "/servicos"), ver, { quantidade: 1, descricao: "S", valorUnitario: 100 })).toBe(201);
+    expect(await st("POST", os(o.numero, "/materiais"), ver, { quantidade: 1, descricao: "M", valorUnitario: 10 })).toBe(201);
+    expect(await st("PUT", os(o.numero, "/desconto"), ver, { tipo: "VALOR", valor: 5 })).toBe(200);
+    expect(await st("POST", os(o.numero, "/pagamentos"), ver, { tipo: "PIX", valor: 10 })).toBe(201);
+    expect(await st("POST", os(o.numero, "/pendencias"), ver, { descricao: "Voltar", dataRetorno: "2026-12-20" })).toBe(201);
+    expect(await st("POST", os(o.numero, "/converter"), ver)).toBe(200);
+    expect(await st("DELETE", os(o.numero), ver)).toBe(403);
+
+    expect(await st("GET", "/api/ordens-servico", exc)).toBe(403);
+    expect(await st("DELETE", os(o.numero), exc)).toBe(204);
+    expect(await st("POST", "/api/ordens-servico", nada, { clienteId })).toBe(403);
   });
 });

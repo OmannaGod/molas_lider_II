@@ -48,8 +48,9 @@ const subParams = numeroParams.extend({ id: z.string().min(1) });
 
 const can = {
   ver: { access: access.any(PERMISSIONS.ORDENS_SERVICO_VER) },
-  criar: { access: access.any(PERMISSIONS.ORDENS_SERVICO_CRIAR) },
-  editar: { access: access.any(PERMISSIONS.ORDENS_SERVICO_EDITAR) },
+  // como no postomolas: quem acessa a OS cria e edita (só excluir é separado)
+  criar: { access: access.any(PERMISSIONS.ORDENS_SERVICO_VER) },
+  editar: { access: access.any(PERMISSIONS.ORDENS_SERVICO_VER) },
   excluir: { access: access.any(PERMISSIONS.ORDENS_SERVICO_EXCLUIR) },
 };
 const detail = { 200: osDetailSchema };

@@ -69,7 +69,7 @@ describe("lookup de clientes (seleção na OS)", () => {
   });
 
   it("permissões: OS ou clientes.ver; nada para quem não tem", async () => {
-    await createTestUser({ email: "os@t.local", groupKey: "OS", permissions: [PERMISSIONS.ORDENS_SERVICO_CRIAR] });
+    await createTestUser({ email: "os@t.local", groupKey: "OS", permissions: [PERMISSIONS.ORDENS_SERVICO_VER] });
     await createTestUser({ email: "cli@t.local", groupKey: "CLI", permissions: [PERMISSIONS.CLIENTES_VER] });
     await createTestUser({ email: "forn@t.local", groupKey: "FORN", permissions: [PERMISSIONS.FORNECEDORES_VER] });
     const os = await loginAs(app, "os@t.local");

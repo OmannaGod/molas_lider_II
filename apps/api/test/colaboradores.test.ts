@@ -70,7 +70,7 @@ describe("colaboradores", () => {
     const c = await criar({ nomeCompleto: "Ana" });
     await createTestUser({ email: "ver@t.local", groupKey: "VER", permissions: [PERMISSIONS.COLABORADORES_VER] });
     await createTestUser({ email: "criar@t.local", groupKey: "CRIAR", permissions: [PERMISSIONS.COLABORADORES_CRIAR] });
-    await createTestUser({ email: "os@t.local", groupKey: "OS", permissions: [PERMISSIONS.ORDENS_SERVICO_CRIAR] });
+    await createTestUser({ email: "os@t.local", groupKey: "OS", permissions: [PERMISSIONS.ORDENS_SERVICO_VER] });
     const ver = await loginAs(app, "ver@t.local");
     const criador = await loginAs(app, "criar@t.local");
     const os = await loginAs(app, "os@t.local");

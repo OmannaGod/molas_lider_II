@@ -26,12 +26,7 @@ const canFill = {
 
 /** Seleção de cliente/veículo na OS: quem vê clientes ou mexe com OS (sem abrir o cadastro completo). */
 const canPickCliente = {
-  access: access.any(
-    PERMISSIONS.CLIENTES_VER,
-    PERMISSIONS.ORDENS_SERVICO_VER,
-    PERMISSIONS.ORDENS_SERVICO_CRIAR,
-    PERMISSIONS.ORDENS_SERVICO_EDITAR,
-  ),
+  access: access.any(PERMISSIONS.CLIENTES_VER, PERMISSIONS.ORDENS_SERVICO_VER),
 };
 /** Campo OS dos documentos do cliente: quem vê OS ou vê os documentos do cliente (clientes.ver). */
 const canPickOs = { access: access.any(PERMISSIONS.ORDENS_SERVICO_VER, PERMISSIONS.CLIENTES_VER) };

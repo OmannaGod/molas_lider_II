@@ -60,8 +60,7 @@ describe("GET /api/permissions", () => {
       module: "ordens_servico",
       label: "Ordens de serviço e orçamentos",
       permissions: [
-        { key: "ordens_servico.ver", label: "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir)" },
-        { key: "ordens_servico.excluir", label: "Excluir ordens de serviço e orçamentos" },
+        { key: "ordens_servico.ver", label: "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir, excluir)" },
       ],
     });
     const keys = modules.flatMap((m: { permissions: { key: string }[] }) => m.permissions.map((p) => p.key));

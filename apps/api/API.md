@@ -288,8 +288,7 @@ Catálogo para montar os checkboxes, agrupado por módulo, na ordem de exibiçã
 {
   "modules": [
     { "module": "ordens_servico", "label": "Ordens de serviço e orçamentos", "permissions": [
-      { "key": "ordens_servico.ver", "label": "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir)" },
-      { "key": "ordens_servico.excluir", "label": "Excluir ordens de serviço e orçamentos" }
+      { "key": "ordens_servico.ver", "label": "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir, excluir)" }
     ] },
     "... cobrancas, clientes, colaboradores, fornecedores, usuarios, grupos (mesma forma)"
   ]
@@ -512,14 +511,13 @@ número/código ('contém'): só dígitos casa o número puro ou com 4 dígitos 
 | Rota | Permissão |
 |---|---|
 | `GET /api/ordens-servico`, `GET /:numero`, `GET /graficos/mensal` | `ordens_servico.ver` |
-| `POST /api/ordens-servico`, `PATCH /:numero`, `POST /:numero/converter`, `PUT\|DELETE /:numero/desconto`, itens, pagamentos, pendências | `ordens_servico.ver` |
-| `DELETE /:numero` | `ordens_servico.excluir` |
+| `POST /api/ordens-servico`, `PATCH /:numero`, `DELETE /:numero`, `POST /:numero/converter`, `PUT\|DELETE /:numero/desconto`, itens, pagamentos, pendências | `ordens_servico.ver` |
 | `GET /api/colaboradores/ativos` (funcionários para a OS) | `colaboradores.ver` ou `ordens_servico.ver` |
 
-Como no postomolas, **quem acessa a OS (`ordens_servico.ver`) faz tudo nela** (criar, editar, itens, desconto, pagamentos,
-pendências, converter orçamento, imprimir). Só **excluir** é separado (`ordens_servico.excluir`, destrutivo). As chaves
-`ordens_servico.criar`/`editar` **não existem mais**: a migração `20261215010000_os_permissao_unica` deu `ordens_servico.ver`
-a quem tinha uma delas e as removeu.
+Como no postomolas, **quem acessa a OS (`ordens_servico.ver`) faz tudo nela**: criar, editar, itens, desconto, pagamentos,
+pendências, converter orçamento, imprimir **e excluir**. O módulo só tem essa chave. `ordens_servico.criar`/`editar` saíram
+na migração `20261215010000_os_permissao_unica` (quem tinha uma delas ganhou `ver`); `ordens_servico.excluir` saiu na
+`20261215020000_os_excluir_com_ver` (apaga a chave e os vínculos; quem tem `ver` passa a excluir).
 
 ### Cabeçalho
 

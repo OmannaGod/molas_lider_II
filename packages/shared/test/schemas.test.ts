@@ -32,8 +32,8 @@ describe("catálogo de permissões", () => {
   it("contém as permissões iniciais, cada uma com rótulo e módulo", () => {
     const modulos = ["ordens_servico", "cobrancas", "clientes", "colaboradores", "fornecedores", "usuarios", "grupos"];
     const acoes = ["ver", "criar", "editar", "excluir"];
-    // OS como no postomolas: só ver (faz tudo) e excluir
-    const esperadas = modulos.flatMap((m) => acoes.map((a) => `${m}.${a}`)).filter((k) => k !== "ordens_servico.criar" && k !== "ordens_servico.editar");
+    // OS como no postomolas: só ver (faz tudo, inclusive excluir)
+    const esperadas = modulos.flatMap((m) => acoes.map((a) => (m === "ordens_servico" ? (a === "ver" ? `${m}.ver` : "") : `${m}.${a}`))).filter(Boolean);
     expect([...ALL_PERMISSIONS].sort()).toEqual(esperadas.sort());
     expect(new Set(PERMISSION_CATALOG.map((p) => p.module))).toEqual(new Set(modulos));
     expect(PERMISSION_CATALOG.map((p) => p.key).sort()).toEqual([...ALL_PERMISSIONS].sort());

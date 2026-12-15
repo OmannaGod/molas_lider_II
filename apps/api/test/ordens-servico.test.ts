@@ -263,13 +263,11 @@ describe("exclusões e vínculos", () => {
 });
 
 describe("permissões", () => {
-  it("como no postomolas: ordens_servico.ver faz tudo na OS, menos excluir; excluir é separado", async () => {
+  it("como no postomolas: ordens_servico.ver faz tudo na OS, inclusive excluir", async () => {
     const o = await criarOs({ tipo: "ORCAMENTO" });
     await createTestUser({ email: "ver@t.local", groupKey: "VER", permissions: [PERMISSIONS.ORDENS_SERVICO_VER] });
-    await createTestUser({ email: "exc@t.local", groupKey: "EXC", permissions: [PERMISSIONS.ORDENS_SERVICO_EXCLUIR] });
     await createTestUser({ email: "nada@t.local", groupKey: "NADA", permissions: [PERMISSIONS.COBRANCAS_VER] });
     const ver = await loginAs(app, "ver@t.local");
-    const exc = await loginAs(app, "exc@t.local");
     const nada = await loginAs(app, "nada@t.local");
     const st = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, cookie: string, body?: object) =>
       (await call(app, method, url, cookie, body)).statusCode;
@@ -285,10 +283,8 @@ describe("permissões", () => {
     expect(await st("POST", os(o.numero, "/pagamentos"), ver, { tipo: "PIX", valor: 10 })).toBe(201);
     expect(await st("POST", os(o.numero, "/pendencias"), ver, { descricao: "Voltar", dataRetorno: "2026-12-20" })).toBe(201);
     expect(await st("POST", os(o.numero, "/converter"), ver)).toBe(200);
-    expect(await st("DELETE", os(o.numero), ver)).toBe(403);
-
-    expect(await st("GET", "/api/ordens-servico", exc)).toBe(403);
-    expect(await st("DELETE", os(o.numero), exc)).toBe(204);
+    expect(await st("DELETE", os(o.numero), nada)).toBe(403);
     expect(await st("POST", "/api/ordens-servico", nada, { clienteId })).toBe(403);
+    expect(await st("DELETE", os(o.numero), ver)).toBe(204);
   });
 });

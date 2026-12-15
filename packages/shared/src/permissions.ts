@@ -4,9 +4,8 @@
  */
 export const PERMISSIONS = {
   // Ordens de serviço (inclui orçamentos). Como no postomolas: quem acessa a tela faz tudo na OS
-  // (criar, editar, itens, desconto, pagamentos, pendências, converter, imprimir); só excluir é separado.
+  // (criar, editar, itens, desconto, pagamentos, pendências, converter, imprimir, excluir).
   ORDENS_SERVICO_VER: "ordens_servico.ver",
-  ORDENS_SERVICO_EXCLUIR: "ordens_servico.excluir",
   // Cobranças
   COBRANCAS_VER: "cobrancas.ver",
   COBRANCAS_CRIAR: "cobrancas.criar",
@@ -65,10 +64,9 @@ export interface PermissionDefinition {
 export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   {
     key: "ordens_servico.ver",
-    label: "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir)",
+    label: "Acessar ordens de serviço e orçamentos (criar, editar, pagamentos, converter, imprimir, excluir)",
     module: "ordens_servico",
   },
-  { key: "ordens_servico.excluir", label: "Excluir ordens de serviço e orçamentos", module: "ordens_servico" },
   { key: "cobrancas.ver", label: "Ver cobranças", module: "cobrancas" },
   { key: "cobrancas.criar", label: "Criar cobranças", module: "cobrancas" },
   { key: "cobrancas.editar", label: "Editar cobranças", module: "cobrancas" },

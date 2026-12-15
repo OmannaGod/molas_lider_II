@@ -193,6 +193,8 @@ model Cliente {
 
   @@index([nome])
   @@index([tipo, nome])
+  /// igualdade (CNPJ/CPF já cadastrado no lookup de CNPJ); o GIN trigram não atende `=`
+  @@index([documento])
   /// busca contains/ILIKE (pg_trgm)
   @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "cliente_nome_trgm_idx")
   @@index([razaoSocial(ops: raw("gin_trgm_ops"))], type: Gin, map: "cliente_razao_social_trgm_idx")
@@ -240,6 +242,8 @@ model Colaborador {
   ordens         OsFuncionario[]
 
   @@index([ativo, nomeCompleto])
+  /// lista sem filtro de ativo, ordenada por nome
+  @@index([nomeCompleto])
   @@index([nomeCompleto(ops: raw("gin_trgm_ops"))], type: Gin, map: "colaborador_nome_trgm_idx")
   @@index([cpf(ops: raw("gin_trgm_ops"))], type: Gin, map: "colaborador_cpf_trgm_idx")
   @@index([celular(ops: raw("gin_trgm_ops"))], type: Gin, map: "colaborador_celular_trgm_idx")
@@ -386,9 +390,13 @@ model OrdemServico {
   documentos     Documento[]
 
   @@index([tipo, data(sort: Desc), numero(sort: Desc)])
-  @@index([clienteId])
+  /// OS do cliente por número desc (lookup e lista por cliente); também serve a FK
+  @@index([clienteId, numero(sort: Desc)])
   @@index([veiculoId])
   @@index([placa(ops: raw("gin_trgm_ops"))], type: Gin, map: "ordem_servico_placa_trgm_idx")
+  /// filtros nf/nfs 'contém' das cobranças
+  @@index([nf(ops: raw("gin_trgm_ops"))], type: Gin, map: "ordem_servico_nf_trgm_idx")
+  @@index([nfs(ops: raw("gin_trgm_ops"))], type: Gin, map: "ordem_servico_nfs_trgm_idx")
   @@map("ordem_servico")
 }
 

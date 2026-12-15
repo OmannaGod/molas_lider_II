@@ -168,6 +168,8 @@ describe("listagem", () => {
 
     const s = await req("GET", "/api/groups?search=CA", admin);
     expect(s.json().data.map((g: { name: string }) => g.name)).toEqual(["Caixa"]);
+    expect((await req("GET", "/api/groups?search=%25", admin)).json().meta.total).toBe(0);
+    expect((await req("GET", "/api/groups?search=C_ixa", admin)).json().meta.total).toBe(0);
 
     const empty = await req("GET", "/api/groups?page=99", admin);
     expect(empty.json()).toMatchObject({ data: [], meta: { page: 99, total: 5 } });

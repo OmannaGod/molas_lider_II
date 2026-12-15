@@ -10,6 +10,7 @@ import {
   type PermissionKey,
 } from "@molas/shared";
 import { AppError } from "../../lib/errors";
+import { escapeLike } from "../../lib/like";
 import { pageArgs, pageMeta } from "../../lib/pagination";
 import { syncPermissionCatalog } from "../rbac/catalog";
 
@@ -68,7 +69,7 @@ async function findRow(prisma: PrismaClient, id: string) {
 }
 
 export async function listGroups(prisma: PrismaClient, q: PaginationQuery): Promise<GroupListResponse> {
-  const where: Prisma.RoleWhereInput = q.search ? { name: { contains: q.search, mode: "insensitive" } } : {};
+  const where: Prisma.RoleWhereInput = q.search ? { name: { contains: escapeLike(q.search), mode: "insensitive" } } : {};
   // em paralelo, sem transação (BEGIN/COMMIT a mais)
   const [total, rows] = await Promise.all([
     prisma.role.count({ where }),

@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { ERROR_CODES, ROLES, type ListUsersQuery, type User, type UserListResponse } from "@molas/shared";
 import type { Auth } from "../../lib/auth";
 import { AppError } from "../../lib/errors";
+import { escapeLike } from "../../lib/like";
 import { pageArgs, pageMeta } from "../../lib/pagination";
 import { clearLoginLock } from "../auth/login-guard";
 
@@ -123,8 +124,8 @@ export async function listUsers(prisma: PrismaClient, q: ListUsersQuery & { page
     ...(q.search
       ? {
           OR: [
-            { name: { contains: q.search, mode: "insensitive" } },
-            { email: { contains: q.search, mode: "insensitive" } },
+            { name: { contains: escapeLike(q.search), mode: "insensitive" } },
+            { email: { contains: escapeLike(q.search), mode: "insensitive" } },
           ],
         }
       : {}),

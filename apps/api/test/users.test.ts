@@ -131,6 +131,9 @@ describe("GET /api/users", () => {
     expect(byName.json().data.map((u: { email: string }) => u.email)).toEqual(["maria@t.local"]);
     const byEmail = await req("GET", "/api/users?search=cozinha", admin);
     expect(byEmail.json().data.map((u: { email: string }) => u.email)).toEqual(["joao@cozinha.local"]);
+    // curingas do LIKE são texto: "_" não casa qualquer caractere, "%" não casa tudo
+    expect((await req("GET", "/api/users?search=%25", admin)).json().meta.total).toBe(0);
+    expect((await req("GET", "/api/users?search=jo_o", admin)).json().meta.total).toBe(0);
     const byGroup = await req("GET", `/api/users?groupId=${groupId}`, admin);
     expect(byGroup.json().meta.total).toBe(1);
     expect(byGroup.json().data[0].email).toBe("maria@t.local");

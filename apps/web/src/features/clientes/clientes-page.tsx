@@ -1,7 +1,7 @@
 import { type ClienteListItem, PERMISSIONS, type TipoCliente } from '@molas/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Car, Pencil, Trash2 } from 'lucide-react'
+import { Car, FileText, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -19,6 +19,7 @@ import {
 import { Select, TextInput } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { usePermission } from '@/features/auth/use-permission'
+import { DocumentosDialog } from '@/features/documentos/documentos-dialog'
 import { useClampPage } from '@/hooks/use-clamp-page'
 import { formatDocumento, formatPhone } from '@/lib/masks'
 import { cn } from '@/lib/utils'
@@ -46,6 +47,7 @@ type DialogState =
   | { type: 'edit'; cliente: ClienteListItem }
   | { type: 'delete'; cliente: ClienteListItem }
   | { type: 'veiculos'; cliente: ClienteListItem }
+  | { type: 'documentos'; cliente: ClienteListItem }
   | null
 
 interface ClientesPageProps {
@@ -85,6 +87,7 @@ export function ClientesPage({ search, onSearchChange }: ClientesPageProps) {
         label={`Ações de ${c.nome}`}
         actions={[
           { label: 'Veículos', icon: Car, onSelect: () => setDialog({ type: 'veiculos', cliente: c }) },
+          { label: 'Documentos', icon: FileText, onSelect: () => setDialog({ type: 'documentos', cliente: c }) },
           ...(canEdit ? [{ label: 'Editar', icon: Pencil, onSelect: () => setDialog({ type: 'edit', cliente: c }) }] : []),
           ...(canDelete ? [{ label: 'Excluir', icon: Trash2, destructive: true, onSelect: () => setDialog({ type: 'delete', cliente: c }) }] : []),
         ]}
@@ -219,6 +222,16 @@ export function ClientesPage({ search, onSearchChange }: ClientesPageProps) {
         }}
       />
       {dialog?.type === 'veiculos' && <VeiculosDialog open onOpenChange={close} cliente={dialog.cliente} canEdit={canEdit} />}
+      {dialog?.type === 'documentos' && (
+        <DocumentosDialog
+          open
+          onOpenChange={close}
+          escopo="clientes"
+          dono={{ id: dialog.cliente.id, nome: dialog.cliente.nome }}
+          canEdit={canEdit}
+          canDelete={canDelete}
+        />
+      )}
       <ConfirmDialog
         open={dialog?.type === 'delete'}
         onOpenChange={close}
@@ -226,7 +239,7 @@ export function ClientesPage({ search, onSearchChange }: ClientesPageProps) {
         description={
           dialog?.type === 'delete' && (
             <>
-              <strong>{dialog.cliente.nome}</strong> e os veículos dele serão excluídos. Esta ação não pode ser desfeita.
+              <strong>{dialog.cliente.nome}</strong>, os veículos e os documentos dele serão excluídos. Esta ação não pode ser desfeita.
             </>
           )
         }

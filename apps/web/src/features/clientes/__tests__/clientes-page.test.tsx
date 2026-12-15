@@ -9,7 +9,7 @@ import { cliente, me } from './fixtures'
 
 function setup(permissions: string[], search: ClienteSearch = {}) {
   const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
-    if (url.endsWith('/veiculos')) return { data: { data: [] } }
+    if (url.endsWith('/veiculos') || url.endsWith('/doc-tipos')) return { data: { data: [] } }
     return {
       data: {
         data: [
@@ -56,11 +56,12 @@ describe('ClientesPage', () => {
     expect(screen.getByText('Cidade: Jacareí')).toBeInTheDocument()
   })
 
-  it('todas as permissões: Veículos, Editar e Excluir nas ações', async () => {
+  it('todas as permissões: Veículos, Documentos, Editar e Excluir nas ações', async () => {
     const { user } = setup(ALL)
     await screen.findByText('Transportes Silva')
     await user.click(screen.getAllByRole('button', { name: 'Ações de Transportes Silva' })[0])
     expect(screen.getByRole('menuitem', { name: 'Veículos' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Documentos' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Editar' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Excluir' })).toBeInTheDocument()
   })
@@ -77,6 +78,15 @@ describe('ClientesPage', () => {
     expect(get).toHaveBeenCalledWith('/api/clientes/c1/veiculos')
     expect(await screen.findByText('Nenhum veículo cadastrado.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adicionar veículo' })).not.toBeInTheDocument()
+  })
+
+  it('Documentos abre o dialog no escopo de clientes', async () => {
+    const { user, get } = setup(ALL)
+    await screen.findByText('Transportes Silva')
+    await user.click(screen.getAllByRole('button', { name: 'Ações de Transportes Silva' })[0]!)
+    await user.click(screen.getByRole('menuitem', { name: 'Documentos' }))
+    expect(await screen.findByRole('dialog', { name: 'Documentos — Transportes Silva' })).toBeInTheDocument()
+    expect(get).toHaveBeenCalledWith('/api/clientes/doc-tipos')
   })
 
   it('remove filtro pelo chip', async () => {

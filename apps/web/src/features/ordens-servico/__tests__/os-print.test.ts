@@ -22,6 +22,7 @@ describe('osPrintHtml', () => {
     expect(html).toContain('Orçamento #2026-0012')
     expect(html).toContain(OBS_ORCAMENTO)
     expect(html).not.toMatch(/OBS:\s*OBS:/)
+    expect(html.indexOf(OBS_ORCAMENTO)).toBeGreaterThan(html.indexOf('<div class="row total-row">'))
     expect(html).toContain('&lt;script&gt;x&lt;/script&gt;')
   })
 })

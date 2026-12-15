@@ -44,7 +44,7 @@ const STYLE = `
   @media print { body { padding: 16px; } }
 `
 
-/** HTML da impressão da OS/orçamento, igual ao postomolas (cabeçalho, dados, itens, pendências, pagamentos e totais). */
+/** HTML da impressão da OS/orçamento, igual ao postomolas (cabeçalho, dados, itens, pendências, pagamentos e totais). No orçamento, a OBS vai no fim, depois dos totais. */
 export function osPrintHtml(os: OsDetail, origin: string, hoje: Date): string {
   const codigo = osCodigo(os)
   const contatos = [EMPRESA.cnpj && `<span>CNPJ: ${esc(EMPRESA.cnpj)}</span>`, ...EMPRESA.telefones.map((t) => `<span>Tel: ${esc(t)}</span>`)].filter(Boolean).join('')
@@ -74,7 +74,6 @@ export function osPrintHtml(os: OsDetail, origin: string, hoje: Date): string {
     </div>
   </div>
 </div>
-${os.tipo === 'ORCAMENTO' ? `<div class="obs"><p>${esc(OBS_ORCAMENTO)}</p></div>` : ''}
 <p class="section-title">Dados da OS</p>
 <div class="grid">${field('Nº OS', `#${codigo}`)}${field('Data', formatIsoDateBR(os.data))}${field('Cliente', esc(os.cliente.nome))}${field('CPF/CNPJ', os.cliente.documento ? formatDocumento(os.cliente.documento) : '—')}</div>
 <div class="grid wide">${field('Funcionários', os.funcionarios.length ? esc(os.funcionarios.map((f) => f.nomeCompleto).join(', ')) : '—')}</div>
@@ -95,6 +94,7 @@ ${os.tipo === 'ORCAMENTO' ? `<div class="obs"><p>${esc(OBS_ORCAMENTO)}</p></div>
   ${os.desconto > 0 ? `<div class="row" style="color:#c2410c"><span>Desconto:</span><span>− ${brl(os.desconto)}</span></div>` : ''}
   <div class="row total-row"><span>Total:</span><span>${brl(os.totalComDesconto)}</span></div>
 </div>
+${os.tipo === 'ORCAMENTO' ? `<div class="obs"><p>${esc(OBS_ORCAMENTO)}</p></div>` : ''}
 <script>window.onload = () => { window.print(); }</script></body></html>`
 }
 

@@ -129,7 +129,7 @@ function FornecedorForm({ open, onOpenChange, fornecedor, onSubmit }: Fornecedor
       submitLabel="Salvar"
       form={form}
       errorCodes={{ CNPJ_IN_USE: 'cnpj' }}
-      className="sm:max-w-xl md:max-h-[92dvh] md:overflow-y-auto"
+      className="sm:max-w-xl"
       onSubmit={(values) => onSubmit(toFornecedorInput(values))}
     >
       <div className="grid gap-2">

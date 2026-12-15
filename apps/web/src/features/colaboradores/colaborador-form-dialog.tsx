@@ -36,7 +36,7 @@ function ColaboradorForm({ open, onOpenChange, colaborador, onSubmit }: Colabora
       description="Dados pessoais, contato e endereço do colaborador."
       submitLabel="Salvar"
       form={form}
-      className="sm:max-w-xl md:max-h-[92dvh] md:overflow-y-auto"
+      className="sm:max-w-xl"
       onSubmit={(values) => onSubmit(toColaboradorInput(values))}
     >
       <TextInput<ColaboradorFormValues> name="nomeCompleto" label="Nome completo" required placeholder="Nome completo" maxLength={150} />

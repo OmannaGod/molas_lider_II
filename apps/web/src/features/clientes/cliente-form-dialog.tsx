@@ -152,7 +152,7 @@ function ClienteForm({ open, onOpenChange, cliente, onSubmit }: ClienteFormDialo
       description="Dados cadastrais, endereço e dados fiscais do cliente."
       submitLabel="Salvar"
       form={form}
-      className="sm:max-w-2xl md:max-h-[92dvh] md:overflow-y-auto"
+      className="sm:max-w-2xl"
       onSubmit={(values) => onSubmit(toClienteInput(values))}
     >
       <div role="radiogroup" aria-label="Tipo de pessoa" className="grid gap-2">

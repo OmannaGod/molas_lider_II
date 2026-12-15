@@ -61,13 +61,14 @@ export function FormDialog<TIn extends FieldValues, TOut extends FieldValues>({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
-      <DialogContent className={cn(className ?? 'sm:max-w-lg', MOBILE_SHEET)}>
+      <DialogContent className={cn('flex max-h-[92dvh] flex-col', className ?? 'sm:max-w-lg', MOBILE_SHEET)}>
         <DialogHeader className="max-md:px-4 max-md:pt-5 max-md:pr-12 max-md:pb-3 max-md:text-left">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription className="sr-only">{description}</DialogDescription>}
         </DialogHeader>
-        <Form form={form} onSubmit={handle} className="max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:gap-0">
-          <div className="max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:px-4">
+        <Form form={form} onSubmit={handle} className="flex min-h-0 flex-1 flex-col gap-0">
+          {/* Corpo rola sem barra visível (scrollbar-none, como no jb); rodapé fica fixo embaixo */}
+          <div className="scrollbar-none -mx-1 min-h-0 flex-1 overflow-y-auto px-1 max-md:mx-0 max-md:px-4">
           {/* fieldset nativo: desabilitar via prop do RHF removeria valores do envio */}
           <fieldset disabled={pending} className="grid min-w-0 gap-5">
             {error && (
@@ -80,7 +81,7 @@ export function FormDialog<TIn extends FieldValues, TOut extends FieldValues>({
               </div>
             )}
             {children}
-            <DialogFooter className="max-md:bg-background max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:flex-row max-md:border-t max-md:px-4 max-md:py-3 max-md:[&>button]:flex-1">
+            <DialogFooter className="bg-background sticky bottom-0 z-10 pt-1 max-md:-mx-4 max-md:flex-row max-md:border-t max-md:px-4 max-md:py-3 max-md:[&>button]:flex-1">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
                   Cancelar

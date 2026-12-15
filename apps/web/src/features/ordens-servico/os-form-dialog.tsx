@@ -123,7 +123,7 @@ function OsForm({ open, onOpenChange, os, onSubmit }: OsFormDialogProps) {
       description="Cliente, funcionários, veículo e notas fiscais da OS."
       submitLabel="Salvar"
       form={form}
-      className="sm:max-w-2xl md:max-h-[92dvh] md:overflow-y-auto"
+      className="sm:max-w-2xl"
       onSubmit={(v) =>
         onSubmit({
           ...(os ? {} : { tipo: v.tipo }),

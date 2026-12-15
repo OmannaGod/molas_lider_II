@@ -1,5 +1,17 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import { PERMISSIONS, cepLookupSchema, cepParamsSchema, cnpjLookupSchema, cnpjParamsSchema } from "@molas/shared";
+import { z } from "zod";
+import {
+  PERMISSIONS,
+  cepLookupSchema,
+  cepParamsSchema,
+  clienteLookupResponseSchema,
+  cnpjLookupSchema,
+  cnpjParamsSchema,
+  lookupQuerySchema,
+  osLookupResponseSchema,
+  veiculoLookupResponseSchema,
+} from "@molas/shared";
+import { lookupClientes, lookupOsDoCliente, lookupVeiculos } from "../modules/lookup/clientes";
 import { access } from "../plugins/access-control";
 
 /** Consulta de CNPJ/CEP para preencher cadastros: quem cria ou edita clientes ou fornecedores. */
@@ -12,7 +24,36 @@ const canFill = {
   ),
 };
 
+/** Seleção de cliente/veículo na OS: quem vê clientes ou mexe com OS (sem abrir o cadastro completo). */
+const canPickCliente = {
+  access: access.any(
+    PERMISSIONS.CLIENTES_VER,
+    PERMISSIONS.ORDENS_SERVICO_VER,
+    PERMISSIONS.ORDENS_SERVICO_CRIAR,
+    PERMISSIONS.ORDENS_SERVICO_EDITAR,
+  ),
+};
+/** Campo OS dos documentos do cliente: quem vê OS ou vê os documentos do cliente (clientes.ver). */
+const canPickOs = { access: access.any(PERMISSIONS.ORDENS_SERVICO_VER, PERMISSIONS.CLIENTES_VER) };
+const clienteParams = z.object({ id: z.string().min(1) });
+
 export const lookupRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get(
+    "/api/lookup/clientes",
+    { config: canPickCliente, schema: { querystring: lookupQuerySchema, response: { 200: clienteLookupResponseSchema } } },
+    async (request) => lookupClientes(app.prisma, request.query.q, request.query.limit),
+  );
+  app.get(
+    "/api/lookup/clientes/:id/veiculos",
+    { config: canPickCliente, schema: { params: clienteParams, response: { 200: veiculoLookupResponseSchema } } },
+    async (request) => lookupVeiculos(app.prisma, request.params.id),
+  );
+  app.get(
+    "/api/lookup/clientes/:id/ordens-servico",
+    { config: canPickOs, schema: { params: clienteParams, querystring: lookupQuerySchema, response: { 200: osLookupResponseSchema } } },
+    async (request) => lookupOsDoCliente(app.prisma, request.params.id, request.query.q, request.query.limit),
+  );
+
   app.get(
     "/api/lookup/cnpj/:cnpj",
     { config: canFill, schema: { params: cnpjParamsSchema, response: { 200: cnpjLookupSchema } } },

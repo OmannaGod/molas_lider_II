@@ -318,6 +318,8 @@ aplica a máscara na tela e pode mandar com máscara (a API tira). Campos de tex
 | `PATCH /api/clientes/:id`, `POST /api/clientes/:id/veiculos`, `PATCH /api/veiculos/:id`, `DELETE /api/veiculos/:id` | `clientes.editar` |
 | `DELETE /api/clientes/:id` | `clientes.excluir` |
 | `GET /api/lookup/cnpj/:cnpj`, `GET /api/lookup/cep/:cep` | `clientes.criar`/`clientes.editar` **ou** `fornecedores.criar`/`fornecedores.editar` |
+| `GET /api/lookup/clientes`, `GET /api/lookup/clientes/:id/veiculos` | `clientes.ver` **ou** `ordens_servico.ver`/`criar`/`editar` |
+| `GET /api/lookup/clientes/:id/ordens-servico` | `ordens_servico.ver` **ou** `clientes.ver` |
 
 ### Cliente (resposta)
 
@@ -391,6 +393,20 @@ Exclui o cliente **com os veículos e os documentos dele (arquivos apagados do s
   404 `CEP_NOT_FOUND`; falha → 502 `CEP_LOOKUP_FAILED`.
 - Cache de 24 h em memória; **20 consultas/min por usuário** → 429 `RATE_LIMITED` com `Retry-After`.
   Em 502, o front deixa preencher à mão.
+
+### Lookups enxutos (seleção na OS e no documento do cliente)
+
+Para escolher cliente/veículo/OS **sem** abrir o cadastro completo (`GET /api/clientes` continua exigindo `clientes.ver`).
+Query comum: `q` (opcional, até 100) e `limit` (1–50, padrão 20; >50 → 400). Schemas no shared (`lookup.ts`).
+
+- `GET /api/lookup/clientes?q=` → `{ data: [{ id, nome, tipo, documento, placas: string[] }] }`, por nome (pt-BR).
+  `q` busca em nome e razão social (contém, sem caixa, `%`/`_` literais), documento (só os dígitos, com 3+) e placa
+  dos veículos (sem máscara, com 3+).
+- `GET /api/lookup/clientes/:id/veiculos` → `{ data: [{ id, modelo, placa }] }` (todos, por modelo). 404 cliente inexistente.
+- `GET /api/lookup/clientes/:id/ordens-servico?q=` → `{ data: [{ numero, tipo, data, placa, modelo }] }`, OS **e**
+  orçamentos do cliente, `numero` desc, sem filtro de período. `q` só dígitos → número **contém** (texto) ou placa;
+  senão placa (cadastrada ou digitada, sem máscara, 3+). `placa`/`modelo` vêm do veículo cadastrado ou do digitado
+  (podem ser `null`). 404 cliente inexistente. Alimenta o campo OS dos documentos do cliente.
 
 ## Colaboradores
 

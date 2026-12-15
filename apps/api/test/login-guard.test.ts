@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { seedDatabase } from "../src/modules/rbac/seed";
 import { parseEnv } from "../src/config/env";
+import { reserveLogin } from "../src/modules/auth/login-guard";
 import { ADMIN, call, createTestUser, loginAs, makeApp, resetDb, signIn, testEnv, testPrisma as prisma } from "./helpers";
 
 let app: FastifyInstance;
@@ -110,10 +111,30 @@ describe("bloqueio por conta (persistido no Postgres)", () => {
 });
 
 describe("rajada concorrente (achado da revisão)", () => {
-  // TODO(molas): falhou 1x na suíte completa (via pgbouncer, transaction mode) e passou em todas as rodadas isoladas e
-  // nas reexecuções. Suspeita: corrida do upsert concorrente do login_lock sob a latência extra do envelope
-  // BEGIN/DEALLOCATE/COMMIT do ?pgbouncer=true. retry até isolar a causa; se reaparecer, investigar o status das 10 respostas.
-  it("10 tentativas em paralelo no mesmo e-mail: no máximo 5 chegam a testar a senha", { retry: 2 }, async () => {
+  it("bloqueio aplicado entre a checagem e a reserva (leitura desatualizada) não deixa testar a senha", async () => {
+    // Corrida real da rajada: a requisição lê o login_lock ANTES de outra aplicar o bloqueio (que zera `failures`)
+    // e só depois reserva. Simula a leitura desatualizada devolvendo null na checagem prévia.
+    await prisma.loginLock.create({ data: { email: ADMIN.email, failures: 0, lockCount: 1, lockedUntil: new Date(Date.now() + 15 * 60_000) } });
+    const stale = new Proxy(prisma, {
+      get(target, prop, receiver) {
+        if (prop !== "loginLock") return Reflect.get(target, prop, receiver);
+        const delegate = target.loginLock;
+        return new Proxy(delegate, {
+          get(d, p2, r2) {
+            if (p2 === "findUnique") return async () => null;
+            return Reflect.get(d, p2, r2);
+          },
+        });
+      },
+    });
+    const cfg = testEnv();
+    const log = { warn() {}, info() {}, error() {} } as unknown as Parameters<typeof reserveLogin>[2];
+    await expect(reserveLogin(stale as typeof prisma, cfg, log, "10.40.0.1", ADMIN.email)).rejects.toMatchObject({ statusCode: 429 });
+    // e a tentativa barrada não acumula falha para depois do bloqueio
+    expect((await prisma.loginLock.findUniqueOrThrow({ where: { email: ADMIN.email } })).failures).toBe(0);
+  });
+
+  it("10 tentativas em paralelo no mesmo e-mail: no máximo 5 chegam a testar a senha", async () => {
     const results = await Promise.all(
       Array.from({ length: 10 }, (_, i) => fromIp(ADMIN.email, "senha-errada-123", `10.20.0.${i + 1}`)),
     );

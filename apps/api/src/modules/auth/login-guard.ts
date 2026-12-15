@@ -118,6 +118,14 @@ export async function reserveLogin(
       create: { email, failures: 1 },
       update: { failures: { increment: 1 } },
     });
+    // Bloqueio aplicado por outra requisição entre a checagem acima e esta reserva (rajada): o applyLock zera
+    // `failures`, então o contador sozinho deixaria passar. A linha devolvida pelo upsert é a fonte da verdade;
+    // devolve a reserva para a falha não acumular para depois do bloqueio.
+    if (row.lockedUntil && row.lockedUntil.getTime() > Date.now()) {
+      await prisma.loginLock.updateMany({ where: { email, failures: { gt: 0 } }, data: { failures: { decrement: 1 } } });
+      log.warn({ ip, email, lockedUntil: row.lockedUntil }, "login barrado: conta em bloqueio");
+      throw tooMany(row.lockedUntil);
+    }
     if (row.failures > cfg.LOGIN_ACCOUNT_MAX_FAILURES) {
       throw tooMany(await applyLock(prisma, cfg, log, ip, email));
     }

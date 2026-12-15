@@ -6,3 +6,5 @@ export * from "./groups";
 export * from "./users";
 export * from "./br";
 export * from "./attachments";
+export * from "./clientes";
+export * from "./lookup";

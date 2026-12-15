@@ -184,8 +184,9 @@ Chave = `<modulo>.<acao>`, ações `ver`, `criar`, `editar`, `excluir`, para os 
 |---|---|---|
 | `ordens_servico` | Ordens de serviço e orçamentos | (etapa 2) |
 | `cobrancas` | Cobranças | (etapa 2) |
-| `clientes` | Clientes e veículos | (etapa 2) |
+| `clientes` | Clientes e veículos | `/api/clientes/*`, `/api/veiculos/*`, `/api/lookup/*` (ver seção Clientes) |
 | `colaboradores` | Colaboradores e arquivos | (etapa 2) |
+| `fornecedores` | Fornecedores (Compras) | (etapa 2) |
 | `usuarios` | Usuários | `/api/users/*` (ver: GET; criar: POST; editar: PATCH e senha; excluir: DELETE) |
 | `grupos` | Grupos e permissões | `/api/groups/*` (ver: GET e `GET /api/permissions`; criar/editar/excluir) |
 
@@ -292,7 +293,7 @@ Catálogo para montar os checkboxes, agrupado por módulo, na ordem de exibiçã
       { "key": "ordens_servico.editar", "label": "Editar ordens de serviço e orçamentos" },
       { "key": "ordens_servico.excluir", "label": "Excluir ordens de serviço e orçamentos" }
     ] },
-    "... cobrancas, clientes, colaboradores, usuarios, grupos (mesma forma)"
+    "... cobrancas, clientes, colaboradores, fornecedores, usuarios, grupos (mesma forma)"
   ]
 }
 ```
@@ -304,6 +305,92 @@ O catálogo vem do código (`PERMISSION_CATALOG` em `@molas/shared`), não é ed
 400 `VALIDATION_ERROR` (com `details`) · 401 `UNAUTHORIZED` · 403 `FORBIDDEN` · 404 `NOT_FOUND` · 409 (tabelas acima).
 
 ---
+
+## Clientes e veículos
+
+Cadastro único (sem multi-empresa). **Documento (CPF/CNPJ), telefone e CEP trafegam e são gravados só com dígitos**: o front
+aplica a máscara na tela e pode mandar com máscara (a API tira). Campos de texto vazios (`""`) viram `null`.
+
+| Rota | Permissão |
+|---|---|
+| `GET /api/clientes`, `GET /api/clientes/:id`, `GET /api/clientes/:id/veiculos` | `clientes.ver` |
+| `POST /api/clientes` | `clientes.criar` |
+| `PATCH /api/clientes/:id`, `POST /api/clientes/:id/veiculos`, `PATCH /api/veiculos/:id`, `DELETE /api/veiculos/:id` | `clientes.editar` |
+| `DELETE /api/clientes/:id` | `clientes.excluir` |
+| `GET /api/lookup/cnpj/:cnpj`, `GET /api/lookup/cep/:cep` | `clientes.criar` **ou** `clientes.editar` |
+
+### Cliente (resposta)
+
+```json
+{
+  "id": "cm…", "nome": "Transportes Silva", "tipo": "JURIDICA",
+  "razaoSocial": "Silva Transportes LTDA", "documento": "11222333000181",
+  "inscricaoEstadual": null, "inscricaoMunicipal": null,
+  "telefone": "12998765432", "email": "contato@silva.com.br",
+  "cep": "12300000", "rua": "Rua das Flores", "numero": "10", "complemento": null,
+  "bairro": "Centro", "cidade": "Jacareí", "uf": "SP", "codigoMunicipioIbge": "3524402",
+  "regimeTributario": "SIMPLES", "simplesNacional": true, "retemIss": false, "consumidorFinal": false,
+  "indicadorIe": 9,
+  "createdAt": "2026-12-14T12:00:00.000Z", "updatedAt": "2026-12-14T12:00:00.000Z"
+}
+```
+
+`GET /api/clientes/:id`, `POST` e `PATCH` devolvem o cliente + `"veiculos": Veiculo[]` (ordem modelo, placa).
+
+### Campos de entrada (`POST /api/clientes`; no `PATCH` todos opcionais)
+
+| Campo | Regra |
+|---|---|
+| `nome` | obrigatório, ≤150 |
+| `tipo` | `FISICA` \| `JURIDICA` (padrão `JURIDICA`) |
+| `razaoSocial` | ≤150; **obrigatória para `JURIDICA`**; para `FISICA` a API grava `null` (o que vier é ignorado) |
+| `documento` | opcional; `JURIDICA` → CNPJ (14) com DV válido; `FISICA` → CPF (11) com DV válido |
+| `inscricaoEstadual`, `inscricaoMunicipal` | ≤30 |
+| `telefone` | 10 ou 11 dígitos (com DDD) |
+| `email` | e-mail válido, gravado em minúsculas |
+| `cep` | 8 dígitos · `rua` ≤150 · `numero` ≤20 · `complemento` ≤100 · `bairro` ≤100 · `cidade` ≤100 |
+| `uf` | sigla (aceita minúscula) |
+| `codigoMunicipioIbge` | 7 dígitos |
+| `regimeTributario` | `SIMPLES` \| `PRESUMIDO` \| `REAL` \| `null` |
+| `simplesNacional`, `retemIss`, `consumidorFinal` | boolean (padrão `false`) |
+| `indicadorIe` | `1` contribuinte, `2` isento, `9` não contribuinte (padrão `9`) |
+
+No **PATCH** as regras entre campos são conferidas com os valores já gravados: mudar só `tipo` para `FISICA` num cliente com CNPJ
+dá 400 `details: [{ "path": "documento", "message": "CPF inválido" }]`; ao virar `FISICA` a razão social é apagada; voltar para
+`JURIDICA` sem mandar `razaoSocial` dá 400 em `razaoSocial`.
+
+### `GET /api/clientes`
+
+Query: `page` (1), `pageSize` (**15**, máx. 100), `search`, `tipo` (`FISICA`|`JURIDICA`), `cidade` (contém, sem caixa).
+`search` procura em nome e razão social (contém, sem caixa), documento (pelos dígitos digitados, com ou sem máscara, a partir de 3)
+e placa dos veículos (com ou sem hífen, a partir de 3 caracteres). Ordem: nome (alfabética pt-BR, sem caixa).
+Resposta: `{ data: (Cliente & { veiculosCount: number })[], meta }`.
+
+### `DELETE /api/clientes/:id` → 204
+
+Exclui o cliente **e os veículos dele**. Quando existir OS (parte 3), cliente com OS vai dar 409 `CLIENTE_HAS_OS`.
+
+### Veículos
+
+`Veiculo = { id, clienteId, modelo, placa, createdAt }`.
+
+- `GET /api/clientes/:id/veiculos` → `{ data: Veiculo[] }` (ordem modelo, placa). Cliente inexistente: 404.
+- `POST /api/clientes/:id/veiculos` `{ modelo, placa }` → 201 `Veiculo`.
+- `PATCH /api/veiculos/:id` `{ modelo?, placa? }` → 200 `Veiculo`. `DELETE /api/veiculos/:id` → 204.
+- `modelo`: obrigatório, ≤60, gravado em **maiúsculas**. `placa`: aceita `abc-1234`, `ABC 1D23`; grava `ABC1234`/`ABC1D23`
+  (antiga ou Mercosul). **Placa única no sistema**: repetida (em qualquer cliente) → **409 `PLACA_IN_USE`**
+  `details: [{ "path": "placa", "message": "Placa já cadastrada" }]`.
+
+### Consulta CNPJ / CEP (preencher o cadastro)
+
+- `GET /api/lookup/cnpj/:cnpj` (CNPJ com ou sem máscara; DV inválido → 400): `{ cnpj, razaoSocial, nomeFantasia, telefone (dígitos),
+  email, cep, rua, numero, complemento, bairro, cidade, uf, codigoMunicipioIbge, situacaoCadastral, existingClienteId }`.
+  `existingClienteId` ≠ `null` = já existe cliente com esse CNPJ (o front pode oferecer abrir o cadastro).
+  Fontes: BrasilAPI → minhareceita → CNPJá. 404 `CNPJ_NOT_FOUND`; fontes fora/timeout (5 s) → 502 `CNPJ_LOOKUP_FAILED`.
+- `GET /api/lookup/cep/:cep`: `{ cep, rua, bairro, cidade, uf, codigoMunicipioIbge }` (IBGE só quando veio do ViaCEP; senão `null`).
+  404 `CEP_NOT_FOUND`; falha → 502 `CEP_LOOKUP_FAILED`.
+- Cache de 24 h em memória; **20 consultas/min por usuário** → 429 `RATE_LIMITED` com `Retry-After`.
+  Em 502, o front deixa preencher à mão.
 
 ## Padrão de anexos (todos os módulos)
 
@@ -355,6 +442,13 @@ app.get("/api/y", { config: { access: access.admin(PERMISSIONS.USUARIOS_VER) } }
 
 Dentro do handler: `request.authContext.user` e `await loadAccess(request)` (grupo e permissões, com cache por requisição).
 Nova permissão: adicione em `PERMISSIONS` e `PERMISSION_CATALOG` (`packages/shared/src/permissions.ts`). O ADMIN recebe todas automaticamente.
+
+### Ordenação de texto e busca
+
+- Colunas ordenadas por nome usam collation `"pt-BR-x-icu"` (migration `20261214020000_collation_ptbr`): o postgres alpine ordena
+  `en_US.utf8` como `C` (maiúsculas antes). O Prisma não modela collation: em tabela nova, acrescente o `ALTER COLUMN … COLLATE`
+  à mão na migration.
+- `contains` do Prisma **não escapa** `%`/`_`: use `escapeLike()` (`src/lib/like.ts`) no termo de busca.
 
 ### Desempenho (orçamento de queries)
 

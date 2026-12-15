@@ -143,3 +143,73 @@ model LoginLock {
 
   @@map("login_lock")
 }
+
+// ---------- Clientes e veículos ----------
+
+enum TipoCliente {
+  FISICA
+  JURIDICA
+}
+
+enum RegimeTributario {
+  SIMPLES
+  PRESUMIDO
+  REAL
+}
+
+/// Documento, telefone e CEP só com dígitos (o front aplica a máscara).
+model Cliente {
+  id                  String            @id @default(cuid())
+  nome                String            @db.VarChar(150)
+  tipo                TipoCliente       @default(JURIDICA)
+  /// obrigatória para JURIDICA; null para FISICA (regra na API)
+  razaoSocial         String?           @db.VarChar(150)
+  /// CPF (11) ou CNPJ (14), DV validado na API
+  documento           String?           @db.VarChar(14)
+  inscricaoEstadual   String?           @db.VarChar(30)
+  inscricaoMunicipal  String?           @db.VarChar(30)
+  telefone            String?           @db.VarChar(11)
+  email               String?           @db.VarChar(150)
+  cep                 String?           @db.Char(8)
+  rua                 String?           @db.VarChar(150)
+  numero              String?           @db.VarChar(20)
+  complemento         String?           @db.VarChar(100)
+  bairro              String?           @db.VarChar(100)
+  cidade              String?           @db.VarChar(100)
+  uf                  String?           @db.Char(2)
+  codigoMunicipioIbge String?           @db.Char(7)
+  regimeTributario    RegimeTributario?
+  simplesNacional     Boolean           @default(false)
+  retemIss            Boolean           @default(false)
+  consumidorFinal     Boolean           @default(false)
+  /// 1 contribuinte, 2 isento, 9 não contribuinte
+  indicadorIe         Int               @default(9) @db.SmallInt
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  veiculos            Veiculo[]
+
+  @@index([nome])
+  @@index([tipo, nome])
+  /// busca contains/ILIKE (pg_trgm)
+  @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "cliente_nome_trgm_idx")
+  @@index([razaoSocial(ops: raw("gin_trgm_ops"))], type: Gin, map: "cliente_razao_social_trgm_idx")
+  @@index([documento(ops: raw("gin_trgm_ops"))], type: Gin, map: "cliente_documento_trgm_idx")
+  @@index([cidade(ops: raw("gin_trgm_ops"))], type: Gin, map: "cliente_cidade_trgm_idx")
+  @@map("cliente")
+}
+
+model Veiculo {
+  id        String   @id @default(cuid())
+  clienteId String
+  cliente   Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  /// maiúsculas
+  modelo    String   @db.VarChar(60)
+  /// maiúsculas, sem hífen (ABC1234 / ABC1D23); única no sistema
+  placa     String   @unique @db.VarChar(7)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clienteId, modelo])
+  @@index([placa(ops: raw("gin_trgm_ops"))], type: Gin, map: "veiculo_placa_trgm_idx")
+  @@map("veiculo")
+}

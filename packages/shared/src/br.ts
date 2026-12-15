@@ -34,3 +34,21 @@ export const cepSchema = z
   .string({ error: "CEP inválido" })
   .transform(onlyDigits)
   .refine((v) => v.length === 8, "CEP deve ter 8 dígitos");
+
+/** CPF com 11 dígitos e dígitos verificadores válidos (aceita máscara). */
+export function isValidCpf(value: string): boolean {
+  const d = onlyDigits(value);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = (len: number) => {
+    const sum = Array.from({ length: len }, (_, i) => Number(d[i]) * (len + 1 - i)).reduce((a, b) => a + b, 0);
+    const r = (sum * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+}
+
+/** Placa brasileira (antiga ABC1234 ou Mercosul ABC1D23): maiúsculas, sem hífen/espaço. */
+export const placaSchema = z
+  .string({ error: "Informe a placa" })
+  .transform((v) => v.toUpperCase().replace(/[\s-]/g, ""))
+  .refine((v) => /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(v), "Placa inválida (ex.: ABC1234 ou ABC1D23)");

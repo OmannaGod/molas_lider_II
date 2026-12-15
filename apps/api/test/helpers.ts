@@ -17,7 +17,7 @@ export const testPrisma: PrismaClient = createPrisma(testEnv());
 /** Apaga todos os dados (ordem respeita FKs). */
 export async function resetDb(prisma: PrismaClient = testPrisma): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "login_attempt", "login_lock", "session", "account", "verification", "role_permission", "user", "permission", "role" CASCADE',
+    'TRUNCATE TABLE "login_attempt", "login_lock", "veiculo", "cliente", "session", "account", "verification", "role_permission", "user", "permission", "role" CASCADE',
   );
 }
 

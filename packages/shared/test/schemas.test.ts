@@ -30,7 +30,7 @@ describe("meResponseSchema", () => {
 
 describe("catálogo de permissões", () => {
   it("contém as permissões iniciais, cada uma com rótulo e módulo", () => {
-    const modulos = ["ordens_servico", "cobrancas", "clientes", "colaboradores", "usuarios", "grupos"];
+    const modulos = ["ordens_servico", "cobrancas", "clientes", "colaboradores", "fornecedores", "usuarios", "grupos"];
     const acoes = ["ver", "criar", "editar", "excluir"];
     expect([...ALL_PERMISSIONS].sort()).toEqual(modulos.flatMap((m) => acoes.map((a) => `${m}.${a}`)).sort());
     expect(new Set(PERMISSION_CATALOG.map((p) => p.module))).toEqual(new Set(modulos));

@@ -18,6 +18,9 @@ import { adminRoutes } from "./routes/admin";
 import { permissionRoutes } from "./routes/permissions";
 import { groupRoutes } from "./routes/groups";
 import { userRoutes } from "./routes/users";
+import { clienteRoutes } from "./routes/clientes";
+import { lookupRoutes } from "./routes/lookup";
+import { createLookupService, type LookupService } from "./modules/lookup/service";
 import { createStorage, type Storage } from "./lib/storage";
 
 export interface BuildAppOptions {
@@ -26,6 +29,9 @@ export interface BuildAppOptions {
   prisma?: PrismaClient;
   /** Storage dos anexos (S3/RustFS); omitido = criado a partir das S3_* (null se não configurado). */
   storage?: Storage | null;
+  /** Consultas CNPJ/CEP: fetch falso e timeout nos testes. */
+  lookupFetch?: typeof fetch;
+  lookupTimeoutMs?: number;
 }
 
 declare module "fastify" {
@@ -33,10 +39,11 @@ declare module "fastify" {
     prisma: PrismaClient;
     auth: Auth;
     storage: Storage | null;
+    lookup: LookupService;
   }
 }
 
-export async function buildApp({ env, prisma: injected, storage }: BuildAppOptions): Promise<FastifyInstance> {
+export async function buildApp({ env, prisma: injected, storage, lookupFetch, lookupTimeoutMs }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: env.NODE_ENV === "test" ? "silent" : env.LOG_LEVEL,
@@ -58,6 +65,7 @@ export async function buildApp({ env, prisma: injected, storage }: BuildAppOptio
   app.decorate("prisma", prisma);
   app.decorate("auth", auth);
   app.decorate("storage", storage === undefined ? createStorage(env) : storage);
+  app.decorate("lookup", createLookupService({ fetch: lookupFetch, timeoutMs: lookupTimeoutMs }));
   if (!injected) app.addHook("onClose", async () => prisma.$disconnect());
 
   await app.register(helmet);
@@ -90,6 +98,8 @@ export async function buildApp({ env, prisma: injected, storage }: BuildAppOptio
   await app.register(permissionRoutes);
   await app.register(groupRoutes);
   await app.register(userRoutes);
+  await app.register(clienteRoutes);
+  await app.register(lookupRoutes);
 
   return app;
 }

@@ -23,6 +23,11 @@ export const PERMISSIONS = {
   COLABORADORES_CRIAR: "colaboradores.criar",
   COLABORADORES_EDITAR: "colaboradores.editar",
   COLABORADORES_EXCLUIR: "colaboradores.excluir",
+  // Fornecedores (Compras)
+  FORNECEDORES_VER: "fornecedores.ver",
+  FORNECEDORES_CRIAR: "fornecedores.criar",
+  FORNECEDORES_EDITAR: "fornecedores.editar",
+  FORNECEDORES_EXCLUIR: "fornecedores.excluir",
   // Usuários
   USUARIOS_VER: "usuarios.ver",
   USUARIOS_CRIAR: "usuarios.criar",
@@ -45,6 +50,7 @@ export const PERMISSION_MODULES = {
   cobrancas: "Cobranças",
   clientes: "Clientes e veículos",
   colaboradores: "Colaboradores",
+  fornecedores: "Fornecedores",
   usuarios: "Usuários",
   grupos: "Grupos e permissões",
 } as const;
@@ -74,6 +80,10 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: "colaboradores.criar", label: "Criar colaboradores", module: "colaboradores" },
   { key: "colaboradores.editar", label: "Editar colaboradores e arquivos", module: "colaboradores" },
   { key: "colaboradores.excluir", label: "Excluir colaboradores", module: "colaboradores" },
+  { key: "fornecedores.ver", label: "Ver fornecedores", module: "fornecedores" },
+  { key: "fornecedores.criar", label: "Criar fornecedores", module: "fornecedores" },
+  { key: "fornecedores.editar", label: "Editar fornecedores", module: "fornecedores" },
+  { key: "fornecedores.excluir", label: "Excluir fornecedores", module: "fornecedores" },
   { key: "usuarios.ver", label: "Ver usuários", module: "usuarios" },
   { key: "usuarios.criar", label: "Criar usuários", module: "usuarios" },
   { key: "usuarios.editar", label: "Editar usuários (dados, grupo, senha, ativo)", module: "usuarios" },

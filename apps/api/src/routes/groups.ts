@@ -12,7 +12,6 @@ import { access } from "../plugins/access-control";
 import { createGroup, deleteGroup, getGroup, listGroups, updateGroup } from "../modules/groups/service";
 
 const idParams = z.object({ id: z.string().min(1) });
-// Regra do usuário: grupos só para o grupo Administrador (além da permissão).
 /** Só o grupo Administrador (adminOnly). Listar grupos também serve à tela de usuários (escolher o grupo). */
 const can = {
   ver: { access: access.admin(PERMISSIONS.GRUPOS_VER, PERMISSIONS.USUARIOS_VER) },

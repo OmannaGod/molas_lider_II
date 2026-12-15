@@ -45,6 +45,7 @@ export const lookup: CnpjLookup = {
   codigoMunicipioIbge: '3524402',
   situacaoCadastral: 'ATIVA',
   existingClienteId: null,
+  existingFornecedorId: null,
 }
 
 export const me = (permissions: string[]): MeResponse => ({

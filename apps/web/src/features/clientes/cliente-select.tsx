@@ -26,10 +26,12 @@ export interface ClienteSelectProps<T extends FieldValues> extends BaseFieldProp
   placeholder?: string
   /** Chamado ao escolher/limpar (ex.: carregar os veículos do cliente). */
   onPick?: (cliente: ClienteRef | null) => void
+  /** Com cliente escolhido, mostra o card "✓ Cliente selecionado" (nome e documento) com X no lugar do combobox. */
+  selectedCard?: boolean
 }
 
 /** Combobox de cliente com busca no servidor (nome, documento ou placa). Valor: id ('' = nenhum). */
-export function ClienteSelect<T extends FieldValues>({ initial, placeholder = 'Buscar cliente...', onPick, ...fieldProps }: ClienteSelectProps<T>) {
+export function ClienteSelect<T extends FieldValues>({ initial, placeholder = 'Buscar cliente...', onPick, selectedCard = false, ...fieldProps }: ClienteSelectProps<T>) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [picked, setPicked] = useState<ClienteRef | null>(initial ?? null)
@@ -50,6 +52,30 @@ export function ClienteSelect<T extends FieldValues>({ initial, placeholder = 'B
           onPick?.(s)
           setOpen(false)
           setText('')
+        }
+        if (selectedCard && value && current) {
+          return (
+            <div className="flex items-start justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="mb-0.5 flex items-center gap-1 text-xs font-medium text-emerald-700">
+                  <Check className="size-3" aria-hidden="true" /> Cliente selecionado
+                </p>
+                <p className="text-sm font-semibold text-neutral-800">{current.nome}</p>
+                {current.documento && <p className="text-xs text-neutral-500">{formatDocumento(current.documento, current.tipo)}</p>}
+              </div>
+              {!control.disabled && (
+                <button
+                  type="button"
+                  ref={field.ref}
+                  aria-label={`Limpar ${fieldProps.label ?? 'cliente'}`}
+                  onClick={() => select(null)}
+                  className="mt-0.5 shrink-0 text-neutral-400 hover:text-neutral-600"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+          )
         }
         return (
           <div className="relative">

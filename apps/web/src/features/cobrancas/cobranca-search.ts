@@ -7,7 +7,7 @@ const text = (max: number) => z.string().trim().min(1).max(max).optional().catch
 export const cobrancaSearchSchema = z.object({
   tipo: z.enum(TIPOS_COBRANCA).optional().catch(undefined),
   page: z.number().int().min(1).optional().catch(undefined),
-  os: z.string().regex(/^\d{1,10}$/).optional().catch(undefined),
+  os: z.string().regex(/^[\d-]{1,12}$/).optional().catch(undefined),
   nf: text(30),
   nfs: text(30),
   placa: text(10),

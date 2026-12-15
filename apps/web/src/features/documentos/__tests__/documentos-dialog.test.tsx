@@ -15,6 +15,7 @@ const doc = (over: Partial<Documento> = {}): Documento => ({
   data: '2026-12-10',
   observacao: 'Renovada',
   osNumero: null,
+  osCodigo: null,
   fileName: 'cnh.pdf',
   mimeType: 'application/pdf',
   size: 2048,
@@ -25,17 +26,17 @@ const doc = (over: Partial<Documento> = {}): Documento => ({
 
 const TIPOS = { data: [{ id: 't1', nome: 'CNH', documentosCount: 1 }, { id: 't2', nome: 'Atestados', documentosCount: 0 }] }
 
-function setup({ canEdit = true, canDelete = true, osNumero }: { canEdit?: boolean; canDelete?: boolean; osNumero?: number } = {}) {
+function setup({ canEdit = true, canDelete = true, osNumero, osCodigo }: { canEdit?: boolean; canDelete?: boolean; osNumero?: number; osCodigo?: string } = {}) {
   const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url.endsWith('/doc-tipos')) return { data: TIPOS }
-    if (url === '/api/lookup/clientes/c1/ordens-servico') return { data: { data: [{ numero: 7, tipo: 'SERVICO', data: '2026-12-10', placa: 'ABC1D23', modelo: null }] } }
-    return { data: { data: [doc()], meta: { page: 1, pageSize: 10, total: 1, totalPages: 1 }, porTipo: [] } }
+    if (url === '/api/lookup/clientes/c1/ordens-servico') return { data: { data: [{ numero: 7, codigo: '2026-0007', tipo: 'SERVICO', data: '2026-12-10', placa: 'ABC1D23', modelo: null }] } }
+    return { data: { data: [osNumero ? doc({ osNumero, osCodigo: osCodigo ?? null }) : doc()], meta: { page: 1, pageSize: 10, total: 1, totalPages: 1 }, porTipo: [] } }
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <TooltipProvider>
-        <DocumentosDialog open onOpenChange={() => {}} escopo="clientes" dono={{ id: 'c1', nome: 'Transportes Silva' }} canEdit={canEdit} canDelete={canDelete} osNumero={osNumero} />
+        <DocumentosDialog open onOpenChange={() => {}} escopo="clientes" dono={{ id: 'c1', nome: 'Transportes Silva' }} canEdit={canEdit} canDelete={canDelete} osNumero={osNumero} osCodigo={osCodigo} />
       </TooltipProvider>
     </QueryClientProvider>,
   )
@@ -96,12 +97,13 @@ describe('DocumentosDialog', () => {
   })
 
   it('cliente: vincula a OS escolhida no envio e mostra a OS no registro', async () => {
-    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: [doc({ id: 'd2', osNumero: 7 })] } })
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: [doc({ id: 'd2', osNumero: 7, osCodigo: '2026-0007' })] } })
     const { user } = setup()
     await user.click(within(await screen.findByRole('list', { name: 'Tipos de documento' })).getByRole('button', { name: /^CNH/ }))
     await user.click(await screen.findByRole('button', { name: 'Novo registro' }))
     await user.click(screen.getByRole('combobox', { name: 'OS' }))
-    await user.click(await screen.findByRole('option', { name: /OS #7/ }))
+    await user.click(await screen.findByRole('option', { name: /OS #2026-0007/ }))
+    expect(screen.getByRole('combobox', { name: 'OS' })).toHaveTextContent('OS #2026-0007')
     await user.upload(screen.getByLabelText('Anexos'), new File(['x'], 'novo.pdf', { type: 'application/pdf' }))
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(post).toHaveBeenCalled())
@@ -110,24 +112,29 @@ describe('DocumentosDialog', () => {
     expect(body.get('osNumero')).toBe('7')
   })
 
-  it('campo OS busca no servidor pelo número ou placa', async () => {
+  it('campo OS busca no servidor pelo código (com hífen) ou placa, em maiúsculas', async () => {
     const { get, user } = setup()
     await user.click(within(await screen.findByRole('list', { name: 'Tipos de documento' })).getByRole('button', { name: /^CNH/ }))
     await user.click(await screen.findByRole('button', { name: 'Novo registro' }))
     await user.click(screen.getByRole('combobox', { name: 'OS' }))
-    await user.type(await screen.findByPlaceholderText('Número da OS ou placa...'), '12')
-    await waitFor(() => expect(get).toHaveBeenCalledWith('/api/lookup/clientes/c1/ordens-servico', { params: { q: '12' } }))
+    const input = await screen.findByPlaceholderText('Nº da OS (ex.: 2026-0005) ou placa...')
+    await user.type(input, '2026-0012')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/api/lookup/clientes/c1/ordens-servico', { params: { q: '2026-0012' } }))
+    await user.clear(input)
+    await user.type(input, 'abc1d')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/api/lookup/clientes/c1/ordens-servico', { params: { q: 'ABC1D' } }))
   })
 
   it('aberto pela OS: lista só os documentos dela (dá para ver todos) e já vem com a OS no envio', async () => {
-    const { get, user } = setup({ osNumero: 7 })
+    const { get, user } = setup({ osNumero: 7, osCodigo: '2026-0007' })
     await user.click(within(await screen.findByRole('list', { name: 'Tipos de documento' })).getByRole('button', { name: /^CNH/ }))
-    await screen.findByRole('list', { name: 'Documentos' })
+    const docs = await screen.findByRole('list', { name: 'Documentos' })
+    expect(within(docs).getByText('10/12/2026 · OS #2026-0007 · 2 KB · Ana')).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith('/api/clientes/c1/documentos', { params: { tipoId: 't1', ano: undefined, mes: undefined, osNumero: 7, page: 1, pageSize: 10 } })
-    await user.click(screen.getByRole('button', { name: 'Só da OS #7' }))
+    await user.click(screen.getByRole('button', { name: 'Só da OS #2026-0007' }))
     expect(get).toHaveBeenCalledWith('/api/clientes/c1/documentos', { params: { tipoId: 't1', ano: undefined, mes: undefined, osNumero: undefined, page: 1, pageSize: 10 } })
     await user.click(screen.getByRole('button', { name: 'Novo registro' }))
-    expect(screen.getByRole('combobox', { name: 'OS' })).toHaveTextContent('OS #7')
+    expect(screen.getByRole('combobox', { name: 'OS' })).toHaveTextContent('OS #2026-0007')
   })
 
   it('exclui documento com confirmação', async () => {

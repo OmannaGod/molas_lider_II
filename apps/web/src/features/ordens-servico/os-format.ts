@@ -15,8 +15,17 @@ export const formatQtd = (n: number) => n.toLocaleString('pt-BR', { maximumFract
 
 export const TIPO_OS_LABEL: Record<TipoOs, string> = { SERVICO: 'Serviço', ORCAMENTO: 'Orçamento' }
 
-/** "OS #12" ou "Orçamento #12". */
-export const osTitulo = (tipo: TipoOs, numero: number) => `${tipo === 'ORCAMENTO' ? 'Orçamento' : 'OS'} #${numero}`
+/**
+ * Código da OS "AAAA-NNNN": ano da data da OS + número com 4 dígitos (a API manda em `codigo`;
+ * sem ele, calcula pela mesma regra).
+ */
+export function osCodigo(os: { numero: number; data?: string; codigo?: string | null }): string {
+  if (os.codigo) return os.codigo
+  return `${os.data?.slice(0, 4) ?? ''}-${String(os.numero).padStart(4, '0')}`
+}
+
+/** "OS #2026-0012" ou "Orçamento #2026-0012". */
+export const osTitulo = (tipo: TipoOs, codigo: string) => `${tipo === 'ORCAMENTO' ? 'Orçamento' : 'OS'} #${codigo}`
 
 export const TIPO_PAGAMENTO_LABEL: Record<TipoPagamento, string> = {
   PIX: 'PIX',

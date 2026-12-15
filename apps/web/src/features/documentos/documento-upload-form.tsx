@@ -40,12 +40,13 @@ interface DocumentoUploadFormProps {
   clienteId?: string
   /** OS já escolhida ao abrir (ex.: aberto pelo detalhe da OS). */
   osNumero?: number
+  osCodigo?: string
   onCancel: () => void
   onSubmit: (input: UploadDocumentosInput, onProgress: (percent: number) => void) => Promise<void>
 }
 
 /** Novo registro: data, observação e um ou mais arquivos (cada arquivo vira um documento do tipo). */
-export function DocumentoUploadForm({ tipoId, clienteId, osNumero, onCancel, onSubmit }: DocumentoUploadFormProps) {
+export function DocumentoUploadForm({ tipoId, clienteId, osNumero, osCodigo, onCancel, onSubmit }: DocumentoUploadFormProps) {
   const [hoje] = useState(() => new Date())
   const form = useForm<Values, unknown, Output>({ resolver, defaultValues: { data: hoje, observacao: '', osNumero: osNumero ? String(osNumero) : '' } })
   const [files, setFiles] = useState<File[]>([])
@@ -89,7 +90,7 @@ export function DocumentoUploadForm({ tipoId, clienteId, osNumero, onCancel, onS
         )}
         <div className={cn('grid gap-4', clienteId ? 'sm:grid-cols-[11rem_11rem_1fr]' : 'sm:grid-cols-[11rem_1fr]')}>
           <DateInput<Values> name="data" label="Data" required max={hoje} />
-          {clienteId && <OsSelect<Values> name="osNumero" label="OS" clienteId={clienteId} />}
+          {clienteId && <OsSelect<Values> name="osNumero" label="OS" clienteId={clienteId} codigoInicial={osNumero && osCodigo ? { numero: osNumero, codigo: osCodigo } : undefined} />}
           <TextInput<Values> name="observacao" label="Observação" placeholder="Opcional" maxLength={500} />
         </div>
         <div className="grid gap-2">

@@ -71,10 +71,10 @@ function ItemForm({ open, onOpenChange, kind, item, onSubmit }: ItemDialogProps)
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <TextInput<Values> name="quantidade" label="Quantidade" required inputMode="decimal" placeholder="1" />
-        <CurrencyInput<Values> name="valorUnitario" label="Valor unitário" required placeholder="0,00" />
+        <CurrencyInput<Values> name="valorUnitario" label="Valor Unitário" required placeholder="0,00" />
       </div>
       <TextInput<Values> name="descricao" label="Descrição" required placeholder="Descrição do item" maxLength={500} />
-      {kind === 'servico' && <CheckboxField<Values> name="solda" label="Serviço de solda" />}
+      {kind === 'servico' && <CheckboxField<Values> name="solda" label="Serviço de Solda" />}
     </FormDialog>
   )
 }

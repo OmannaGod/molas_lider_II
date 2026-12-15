@@ -14,6 +14,8 @@ export interface SelectProps<T extends FieldValues> extends BaseFieldProps<T> {
   searchable?: boolean
   clearable?: boolean
   emptyText?: string
+  /** Chamado quando o usuário escolhe ou limpa (depois de atualizar o campo). */
+  onValueChange?: (value: string) => void
 }
 
 /** Seleção única com busca e limpar opcionais. Valor: string ('' quando vazio). */
@@ -23,6 +25,7 @@ export function Select<T extends FieldValues>({
   searchable,
   clearable,
   emptyText,
+  onValueChange,
   ...fieldProps
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false)
@@ -59,6 +62,7 @@ export function Select<T extends FieldValues>({
                   isSelected={(v) => v === field.value}
                   onSelect={(v) => {
                     field.onChange(v)
+                    onValueChange?.(v)
                     setOpen(false)
                   }}
                 />
@@ -68,7 +72,10 @@ export function Select<T extends FieldValues>({
               <button
                 type="button"
                 aria-label="Limpar seleção"
-                onClick={() => field.onChange('')}
+                onClick={() => {
+                  field.onChange('')
+                  onValueChange?.('')
+                }}
                 className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-8 flex items-center"
               >
                 <X className="size-4" />

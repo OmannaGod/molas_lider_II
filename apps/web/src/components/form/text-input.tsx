@@ -19,6 +19,8 @@ export interface TextInputProps<T extends FieldValues> extends BaseFieldProps<T>
   rightSlot?: ReactNode
   /** Máscara aplicada a cada digitação (ex.: formatCnpj). */
   format?: (value: string) => string
+  /** Chamado a cada digitação, com o valor já formatado. */
+  onValueChange?: (value: string) => void
 }
 
 /** Campo de texto de uma linha, com ícones opcionais e estado de carregando. */
@@ -34,6 +36,7 @@ export function TextInput<T extends FieldValues>({
   maxLength,
   autoFocus,
   format,
+  onValueChange,
   ...fieldProps
 }: TextInputProps<T>) {
   const right = loading ? <Loader2 className="animate-spin" aria-hidden="true" /> : (rightSlot ?? rightIcon)
@@ -51,7 +54,11 @@ export function TextInput<T extends FieldValues>({
             {...field}
             {...control}
             value={field.value ?? ''}
-            onChange={format ? (e) => field.onChange(format(e.target.value)) : field.onChange}
+            onChange={(e) => {
+              const v = format ? format(e.target.value) : e.target.value
+              field.onChange(v)
+              onValueChange?.(v)
+            }}
             type={type}
             placeholder={placeholder}
             autoComplete={autoComplete}

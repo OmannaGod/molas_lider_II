@@ -35,14 +35,14 @@ function PendenciaForm({ open, onOpenChange, pendencia, onSubmit }: PendenciaDia
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={pendencia ? 'Editar pendência' : 'Adicionar pendência'}
+      title={pendencia ? 'Editar Pendência' : 'Adicionar Pendência'}
       description="Descrição e data de retorno da pendência."
       submitLabel={pendencia ? 'Salvar' : 'Adicionar'}
       form={form}
       onSubmit={(v) => onSubmit({ descricao: v.descricao.trim(), dataRetorno: toIsoDate(v.dataRetorno) })}
     >
-      <TextArea<Values> name="descricao" label="Descrição" required placeholder="Ex.: Reapertar mola traseira" rows={3} maxLength={500} />
-      <DateInput<Values> name="dataRetorno" label="Data de retorno" required />
+      <TextArea<Values> name="descricao" label="Descrição" required placeholder="Ex: Reapertar mola traseira" rows={3} maxLength={500} />
+      <DateInput<Values> name="dataRetorno" label="Data de Retorno" required />
     </FormDialog>
   )
 }

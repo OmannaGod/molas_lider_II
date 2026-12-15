@@ -15,7 +15,7 @@ export function cobrancasPrintHtml(rows: Cobranca[], tipo: TipoCobranca, filtros
   const body = rows
     .map(
       (r) =>
-        `<tr><td>#${r.osNumero}</td><td>${esc(r.cliente.nome)}</td><td>${dash(r.nf)}</td><td>${dash(r.nfs)}</td><td>${r.placa ? formatPlaca(r.placa) : '—'}</td><td>${dash(r.modelo)}</td><td>${formatIsoDateBR(r.dataOs)}</td><td>${r.parcelaNumero}/${r.parcelaTotal}</td><td>${r.vencimento ? formatIsoDateBR(r.vencimento) : '—'}</td><td class="r">${brl(r.valor)}</td><td>${STATUS_PAGAMENTO_LABEL[r.status]}</td></tr>`,
+        `<tr><td>#${r.osCodigo}</td><td>${esc(r.cliente.nome)}</td><td>${dash(r.nf)}</td><td>${dash(r.nfs)}</td><td>${r.placa ? formatPlaca(r.placa) : '—'}</td><td>${dash(r.modelo)}</td><td>${formatIsoDateBR(r.dataOs)}</td><td>${r.parcelaNumero}/${r.parcelaTotal}</td><td>${r.vencimento ? formatIsoDateBR(r.vencimento) : '—'}</td><td class="r">${brl(r.valor)}</td><td>${STATUS_PAGAMENTO_LABEL[r.status]}</td></tr>`,
     )
     .join('')
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cobranças — ${titulo}</title><style>

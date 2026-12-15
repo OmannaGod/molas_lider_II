@@ -1,122 +1,122 @@
 import type { Pagamento } from '@molas/shared'
-import { Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatIsoDateBR } from '@/lib/date'
-import { STATUS_PAGAMENTO_CLASS, STATUS_PAGAMENTO_LABEL, TIPO_PAGAMENTO_LABEL, brl } from './os-format'
-import { Section, StatusPagamentoBadge } from './os-ui'
 import { cn } from '@/lib/utils'
+import { TIPO_PAGAMENTO_LABEL, brl } from './os-format'
+import { AddButton, CardConfirm, EmptyRow, InlineConfirm, MobileTotal, RecordCard, SectionCard, TH, TOTAL_CELL } from './os-ui'
 
 interface OsPagamentosSectionProps {
   pagamentos: Pagamento[]
   totalPago: number
-  canEdit: boolean
   onAdd: () => void
-  onToggleStatus: (p: Pagamento) => void
-  onRemove: (p: Pagamento) => void
+  onRemove: (p: Pagamento) => Promise<void>
 }
 
 const taxa = (p: Pagamento) => (p.taxaPercentual != null ? `${String(p.taxaPercentual).replace('.', ',')}%` : '—')
+const data = (iso: string | null) => (iso ? formatIsoDateBR(iso) : '—')
 
-/** Status clicável (pendente/vencido ⇄ pago) para quem pode editar. */
-function StatusButton({ p, canEdit, onToggle }: { p: Pagamento; canEdit: boolean; onToggle: (p: Pagamento) => void }) {
-  if (!canEdit) return <StatusPagamentoBadge status={p.status} />
-  return (
-    <button
-      type="button"
-      title={p.status === 'PAGO' ? 'Marcar como pendente' : 'Marcar como pago'}
-      onClick={() => onToggle(p)}
-      className={cn('rounded-md border px-2 py-0.5 text-xs font-medium transition-opacity hover:opacity-80', STATUS_PAGAMENTO_CLASS[p.status])}
-    >
-      {p.status === 'PAGO' ? '✓ ' : ''}
-      {STATUS_PAGAMENTO_LABEL[p.status]}
-    </button>
-  )
-}
+/** Pagamentos lançados (1 linha por parcela) e Total Pago (soma de todos, como no postomolas). O status é controlado em Cobranças. */
+export function OsPagamentosSection({ pagamentos, totalPago, onAdd, onRemove }: OsPagamentosSectionProps) {
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const remover = (p: Pagamento) => {
+    if (busy) return
+    setBusy(true)
+    void onRemove(p).finally(() => {
+      setBusy(false)
+      setDeleting(null)
+    })
+  }
+  const label = (p: Pagamento) => `${TIPO_PAGAMENTO_LABEL[p.tipo]} ${p.parcelaNumero}/${p.parcelaTotal}`
 
-/** Pagamentos lançados (1 linha por parcela), status e total pago (Σ líquido dos pagos). */
-export function OsPagamentosSection({ pagamentos, totalPago, canEdit, onAdd, onToggleStatus, onRemove }: OsPagamentosSectionProps) {
-  const remover = (p: Pagamento) => (
-    <Button type="button" size="icon" variant="ghost" className="text-destructive size-8" aria-label={`Remover pagamento ${TIPO_PAGAMENTO_LABEL[p.tipo]} ${p.parcelaNumero}/${p.parcelaTotal}`} onClick={() => onRemove(p)}>
-      <Trash2 aria-hidden="true" />
-    </Button>
-  )
   return (
-    <Section
-      title="Pagamentos"
-      actions={
-        canEdit && (
-          <Button type="button" size="sm" variant="outline" onClick={onAdd}>
-            <Plus aria-hidden="true" /> Adicionar pagamento
-          </Button>
-        )
-      }
-    >
+    <SectionCard title="Pagamentos" action={<AddButton label="Adicionar Pagamento" onClick={onAdd} />}>
       {pagamentos.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-center text-sm">Nenhum pagamento registrado.</p>
+        <EmptyRow>Nenhum pagamento registrado</EmptyRow>
       ) : (
         <>
+          <div className="md:hidden">
+            <ul className="bg-muted/40 grid gap-3 p-3" aria-label="Pagamentos">
+              {pagamentos.map((p) => (
+                <li key={p.id}>
+                  <RecordCard
+                    title={TIPO_PAGAMENTO_LABEL[p.tipo]}
+                    subtitle={`Parcela ${p.parcelaNumero}/${p.parcelaTotal}`}
+                    badge={<span className="text-sm font-semibold whitespace-nowrap text-neutral-800 tabular-nums">{brl(p.valorLiquido)}</span>}
+                    fields={[
+                      { label: 'Vencimento', value: data(p.vencimento) },
+                      { label: 'Taxa', value: taxa(p) },
+                      { label: 'Valor', value: brl(p.valor) },
+                      { label: 'Valor líquido', value: brl(p.valorLiquido), className: 'font-semibold' },
+                    ]}
+                    actions={
+                      deleting === p.id ? (
+                        <CardConfirm busy={busy} onYes={() => remover(p)} onNo={() => setDeleting(null)} />
+                      ) : (
+                        <Button type="button" variant="outline" size="icon" className="text-destructive ml-auto size-10" title="Remover" aria-label={`Remover pagamento ${label(p)}`} onClick={() => setDeleting(p.id)}>
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+            <MobileTotal label="Total Pago" value={brl(totalPago)} />
+          </div>
+
           <Table className="max-md:hidden">
             <TableHeader>
-              <TableRow>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Parcela</TableHead>
-                <TableHead>Vencimento</TableHead>
-                <TableHead>Taxa</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-                <TableHead className="text-right">Valor líquido</TableHead>
-                <TableHead>Status</TableHead>
-                {canEdit && <TableHead className="w-12"><span className="sr-only">Ações</span></TableHead>}
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className={TH}>Tipo</TableHead>
+                <TableHead className={TH}>Parcela</TableHead>
+                <TableHead className={TH}>Vencimento</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Taxa</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Valor</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Valor Líquido</TableHead>
+                <TableHead className={TH}>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {pagamentos.map((p) => (
                 <TableRow key={p.id}>
-                  <TableCell className="font-medium">{TIPO_PAGAMENTO_LABEL[p.tipo]}</TableCell>
-                  <TableCell className="tabular-nums">{p.parcelaNumero}/{p.parcelaTotal}</TableCell>
-                  <TableCell className="tabular-nums">{p.vencimento ? formatIsoDateBR(p.vencimento) : '—'}</TableCell>
-                  <TableCell className="tabular-nums">{taxa(p)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{brl(p.valor)}</TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{brl(p.valorLiquido)}</TableCell>
-                  <TableCell><StatusButton p={p} canEdit={canEdit} onToggle={onToggleStatus} /></TableCell>
-                  {canEdit && <TableCell className="text-right">{remover(p)}</TableCell>}
+                  <TableCell className="px-4 py-3 font-medium text-neutral-800">{TIPO_PAGAMENTO_LABEL[p.tipo]}</TableCell>
+                  <TableCell className="px-4 py-3 text-xs text-neutral-600 tabular-nums">
+                    {p.parcelaNumero}/{p.parcelaTotal}
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-neutral-700 tabular-nums">{data(p.vencimento)}</TableCell>
+                  <TableCell className="px-4 py-3 text-right text-neutral-700 tabular-nums">{taxa(p)}</TableCell>
+                  <TableCell className="px-4 py-3 text-right text-neutral-700 tabular-nums">{brl(p.valor)}</TableCell>
+                  <TableCell className="px-4 py-3 text-right font-medium text-neutral-800 tabular-nums">{brl(p.valorLiquido)}</TableCell>
+                  <TableCell className="px-4 py-3">
+                    {deleting === p.id ? (
+                      <InlineConfirm busy={busy} onYes={() => remover(p)} onNo={() => setDeleting(null)} />
+                    ) : (
+                      <Button type="button" size="icon" variant="ghost" className="hover:text-destructive hover:bg-destructive/10 size-7 text-neutral-400" title="Remover" aria-label={`Remover pagamento ${label(p)}`} onClick={() => setDeleting(p.id)}>
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
-              <TableRow>
-                <TableCell colSpan={5} className="text-xs font-semibold uppercase">Total pago</TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{brl(totalPago)}</TableCell>
-                <TableCell colSpan={canEdit ? 2 : 1} />
+              <TableRow className="bg-muted/50">
+                <TableCell colSpan={4} className={TOTAL_CELL}>
+                  Total Pago
+                </TableCell>
+                <TableCell colSpan={2} className="px-4 py-3 text-right font-semibold text-neutral-800 tabular-nums">
+                  {brl(totalPago)}
+                </TableCell>
+                <TableCell />
               </TableRow>
             </TableFooter>
           </Table>
-
-          <ul className="grid gap-2 md:hidden" aria-label="Pagamentos">
-            {pagamentos.map((p) => (
-              <li key={p.id} className="grid gap-1 rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">
-                    {TIPO_PAGAMENTO_LABEL[p.tipo]} <span className="text-muted-foreground text-xs">Parcela {p.parcelaNumero}/{p.parcelaTotal}</span>
-                  </span>
-                  <span className="font-semibold tabular-nums">{brl(p.valorLiquido)}</span>
-                </div>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  Venc. {p.vencimento ? formatIsoDateBR(p.vencimento) : '—'} · Taxa {taxa(p)} · Valor {brl(p.valor)}
-                </span>
-                <div className="flex items-center justify-between gap-2">
-                  <StatusButton p={p} canEdit={canEdit} onToggle={onToggleStatus} />
-                  {canEdit && remover(p)}
-                </div>
-              </li>
-            ))}
-            <li className="flex justify-between px-1 pt-1 text-sm font-semibold">
-              <span>Total pago</span>
-              <span className="tabular-nums">{brl(totalPago)}</span>
-            </li>
-          </ul>
         </>
       )}
-    </Section>
+    </SectionCard>
   )
 }

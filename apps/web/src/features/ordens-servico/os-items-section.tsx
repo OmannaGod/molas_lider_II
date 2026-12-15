@@ -1,10 +1,11 @@
 import type { OsServico } from '@molas/shared'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { Pencil, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 import { brl, formatQtd } from './os-format'
-import { Section } from './os-ui'
+import { AddButton, CardConfirm, EmptyRow, InlineConfirm, MobileTotal, RecordCard, SectionCard, TH, TOTAL_CELL } from './os-ui'
 
 type Item = Omit<OsServico, 'solda'> & { solda?: boolean }
 
@@ -12,113 +13,123 @@ interface OsItemsSectionProps {
   kind: 'servico' | 'material'
   items: Item[]
   subtotal: number
-  canEdit: boolean
   onAdd: () => void
   onEdit: (item: Item) => void
-  onRemove: (item: Item) => void
+  onRemove: (item: Item) => Promise<void>
 }
 
-/** Serviços (com solda) ou materiais da OS: tabela no desktop, cards no mobile, subtotal. */
-export function OsItemsSection({ kind, items, subtotal, canEdit, onAdd, onEdit, onRemove }: OsItemsSectionProps) {
+/** Serviços (com solda) ou materiais da OS: tabela no desktop, cards no mobile, subtotal; remover confirma na linha. */
+export function OsItemsSection({ kind, items, subtotal, onAdd, onEdit, onRemove }: OsItemsSectionProps) {
   const servico = kind === 'servico'
   const title = servico ? 'Serviços' : 'Materiais'
   const nome = servico ? 'serviço' : 'material'
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const remover = (i: Item) => {
+    if (busy) return
+    setBusy(true)
+    void onRemove(i).finally(() => {
+      setBusy(false)
+      setDeleting(null)
+    })
+  }
+
   return (
-    <Section
-      title={title}
-      actions={
-        canEdit && (
-          <Button type="button" size="sm" variant="outline" onClick={onAdd}>
-            <Plus aria-hidden="true" /> Adicionar {nome}
-          </Button>
-        )
-      }
-    >
+    <SectionCard title={title} action={<AddButton label={servico ? 'Adicionar Serviço' : 'Adicionar Material'} onClick={onAdd} />}>
       {items.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-center text-sm">Nenhum {nome} adicionado.</p>
+        <EmptyRow>{servico ? 'Nenhum serviço adicionado' : 'Nenhum material adicionado'}</EmptyRow>
       ) : (
         <>
+          <div className="md:hidden">
+            <ul className="bg-muted/40 grid gap-3 p-3" aria-label={title}>
+              {items.map((i) => (
+                <li key={i.id}>
+                  <RecordCard
+                    title={`Qtd ${formatQtd(i.quantidade)}`}
+                    badge={
+                      <>
+                        {servico && i.solda && <SoldaBadge />}
+                        <span className="text-sm font-semibold whitespace-nowrap text-neutral-800 tabular-nums">{brl(i.valorTotal)}</span>
+                      </>
+                    }
+                    fields={[
+                      { label: 'Descrição', value: i.descricao.toUpperCase(), full: true },
+                      { label: 'Valor Unit.', value: brl(i.valorUnitario), className: 'text-neutral-700 tabular-nums' },
+                    ]}
+                    actions={
+                      deleting === i.id ? (
+                        <CardConfirm busy={busy} onYes={() => remover(i)} onNo={() => setDeleting(null)} />
+                      ) : (
+                        <>
+                          <Button type="button" variant="outline" className="h-10 flex-1" onClick={() => onEdit(i)}>
+                            <Pencil aria-hidden="true" />
+                            Editar
+                          </Button>
+                          <Button type="button" variant="outline" size="icon" className="text-destructive size-10" title="Remover" aria-label={`Remover ${nome} ${i.descricao}`} onClick={() => setDeleting(i.id)}>
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </>
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+            <MobileTotal label="Subtotal" value={brl(subtotal)} />
+          </div>
+
           <Table className="max-md:hidden">
             <TableHeader>
-              <TableRow>
-                <TableHead className="w-20">Qtd</TableHead>
-                <TableHead>Descrição</TableHead>
-                {servico && <TableHead className="w-20">Solda</TableHead>}
-                <TableHead className="text-right">Valor unit.</TableHead>
-                <TableHead className="text-right">Valor total</TableHead>
-                {canEdit && <TableHead className="w-20"><span className="sr-only">Ações</span></TableHead>}
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className={TH}>Qtd</TableHead>
+                <TableHead className={cn(TH, 'w-full')}>Descrição</TableHead>
+                {servico && <TableHead className={cn(TH, 'text-center')}>Solda</TableHead>}
+                <TableHead className={cn(TH, 'text-right')}>Valor Unit.</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Valor Total</TableHead>
+                <TableHead className={TH}>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((i) => (
                 <TableRow key={i.id}>
-                  <TableCell className="tabular-nums">{formatQtd(i.quantidade)}</TableCell>
-                  <TableCell className="whitespace-normal uppercase">{i.descricao}</TableCell>
-                  {servico && <TableCell>{i.solda ? <SoldaBadge /> : <span className="text-muted-foreground">—</span>}</TableCell>}
-                  <TableCell className="text-right tabular-nums">{brl(i.valorUnitario)}</TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{brl(i.valorTotal)}</TableCell>
-                  {canEdit && (
-                    <TableCell className="text-right">
-                      <ItemButtons nome={nome} item={i} onEdit={onEdit} onRemove={onRemove} />
-                    </TableCell>
-                  )}
+                  <TableCell className="px-4 py-3 text-neutral-700 tabular-nums">{formatQtd(i.quantidade)}</TableCell>
+                  <TableCell className="px-4 py-3 whitespace-normal text-neutral-800">{i.descricao.toUpperCase()}</TableCell>
+                  {servico && <TableCell className="px-4 py-3 text-center">{i.solda ? <SoldaBadge /> : <span className="text-xs text-neutral-300">—</span>}</TableCell>}
+                  <TableCell className="px-4 py-3 text-right text-neutral-700 tabular-nums">{brl(i.valorUnitario)}</TableCell>
+                  <TableCell className="px-4 py-3 text-right font-medium text-neutral-800 tabular-nums">{brl(i.valorTotal)}</TableCell>
+                  <TableCell className="px-4 py-3">
+                    {deleting === i.id ? (
+                      <InlineConfirm busy={busy} onYes={() => remover(i)} onNo={() => setDeleting(null)} />
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <Button type="button" size="icon" variant="ghost" className="hover:text-primary hover:bg-primary/10 size-7 text-neutral-400" title="Editar" aria-label={`Editar ${nome} ${i.descricao}`} onClick={() => onEdit(i)}>
+                          <Pencil className="size-3.5" aria-hidden="true" />
+                        </Button>
+                        <Button type="button" size="icon" variant="ghost" className="hover:text-destructive hover:bg-destructive/10 size-7 text-neutral-400" title="Remover" aria-label={`Remover ${nome} ${i.descricao}`} onClick={() => setDeleting(i.id)}>
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      </span>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
-              <TableRow>
-                <TableCell colSpan={servico ? 4 : 3} className="text-xs font-semibold uppercase">Subtotal</TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{brl(subtotal)}</TableCell>
-                {canEdit && <TableCell />}
+              <TableRow className="bg-muted/50">
+                <TableCell colSpan={servico ? 4 : 3} className={TOTAL_CELL}>
+                  Subtotal
+                </TableCell>
+                <TableCell className="px-4 py-3 text-right font-semibold text-neutral-800 tabular-nums">{brl(subtotal)}</TableCell>
+                <TableCell />
               </TableRow>
             </TableFooter>
           </Table>
-
-          <ul className="grid gap-2 md:hidden" aria-label={title}>
-            {items.map((i) => (
-              <li key={i.id} className="grid gap-1 rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">Qtd {formatQtd(i.quantidade)}</span>
-                  <span className="flex items-center gap-2">
-                    {i.solda && <SoldaBadge />}
-                    <span className="font-semibold tabular-nums">{brl(i.valorTotal)}</span>
-                  </span>
-                </div>
-                <span className="text-sm uppercase">{i.descricao}</span>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground text-xs tabular-nums">Unit. {brl(i.valorUnitario)}</span>
-                  {canEdit && <ItemButtons nome={nome} item={i} onEdit={onEdit} onRemove={onRemove} />}
-                </div>
-              </li>
-            ))}
-            <li className="flex justify-between px-1 pt-1 text-sm font-semibold">
-              <span>Subtotal</span>
-              <span className="tabular-nums">{brl(subtotal)}</span>
-            </li>
-          </ul>
         </>
       )}
-    </Section>
+    </SectionCard>
   )
 }
 
 function SoldaBadge() {
-  return (
-    <Badge variant="outline" className="border-orange-300 bg-orange-50 text-orange-700">
-      Solda
-    </Badge>
-  )
-}
-
-function ItemButtons({ nome, item, onEdit, onRemove }: { nome: string; item: Item; onEdit: (i: Item) => void; onRemove: (i: Item) => void }) {
-  return (
-    <span className="inline-flex gap-1">
-      <Button type="button" size="icon" variant="ghost" className="size-8" aria-label={`Editar ${nome} ${item.descricao}`} onClick={() => onEdit(item)}>
-        <Pencil aria-hidden="true" />
-      </Button>
-      <Button type="button" size="icon" variant="ghost" className="text-destructive size-8" aria-label={`Remover ${nome} ${item.descricao}`} onClick={() => onRemove(item)}>
-        <Trash2 aria-hidden="true" />
-      </Button>
-    </span>
-  )
+  return <span className="inline-flex items-center rounded-full border border-orange-200 bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700">Solda</span>
 }

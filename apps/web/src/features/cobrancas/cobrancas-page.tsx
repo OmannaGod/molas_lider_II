@@ -87,7 +87,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
           variant="outline"
           className={grow ? 'flex-1' : undefined}
           title={c.status === 'PAGO' ? 'Marcar como pendente' : 'Marcar como pago'}
-          aria-label={`Marcar OS #${c.osNumero} parcela ${c.parcelaNumero}/${c.parcelaTotal} como ${c.status === 'PAGO' ? 'pendente' : 'paga'}`}
+          aria-label={`Marcar OS #${c.osCodigo} parcela ${c.parcelaNumero}/${c.parcelaTotal} como ${c.status === 'PAGO' ? 'pendente' : 'paga'}`}
           disabled={setStatus.isPending && setStatus.variables?.pagamentoId === c.pagamentoId}
           onClick={() => void toggle(c)}
         >
@@ -104,7 +104,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
         accessorKey: 'osNumero',
         header: 'Nº OS',
         cell: ({ row }) => (
-          <OsLink numero={row.original.osNumero} canVerOs={canVerOs} className="font-semibold hover:underline" />
+          <OsLink numero={row.original.osNumero} codigo={row.original.osCodigo} canVerOs={canVerOs} className="font-semibold hover:underline" />
         ),
       },
       { id: 'cliente', header: 'Cliente', cell: ({ row }) => <span className="block max-w-40 truncate">{row.original.cliente.nome}</span> },
@@ -178,7 +178,9 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
           )}
           <div className="min-w-0 flex-1">
             <PageHeader
+              eyebrow="Financeiro · Cobranças"
               title="Controle de Cobranças"
+              leading={<ChoiceTabs label="Tipo de cobrança" options={TABS} value={tipo} onChange={(t) => onSearchChange({ tipo: t === 'BOLETO' ? undefined : t, page: undefined })} />}
               actions={
                 <>
                   <Button type="button" variant="outline" onClick={() => setChartOpen(true)}>
@@ -195,7 +197,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
                     activeCount={chips.length}
                     onApply={(v) =>
                       onSearchChange({
-                        os: v.os.replace(/\D/g, '') || undefined,
+                        os: v.os.replace(/[^\d-]/g, '') || undefined,
                         nf: v.nf.trim() || undefined,
                         nfs: v.nfs.trim() || undefined,
                         cliente: v.cliente.trim() || undefined,
@@ -208,7 +210,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
                     }
                   >
                     <div className="grid grid-cols-2 gap-4">
-                      <TextInput<FilterDraft> name="os" label="Nº OS" placeholder="Ex.: 42" inputMode="numeric" format={(x) => x.replace(/\D/g, '').slice(0, 10)} />
+                      <TextInput<FilterDraft> name="os" label="Nº OS" placeholder="Ex.: 2026-0042" format={(x) => x.replace(/[^\d-]/g, '').slice(0, 12)} />
                       <TextInput<FilterDraft> name="placa" label="Placa" placeholder="Ex.: ABC-1234" maxLength={8} format={(x) => x.toUpperCase()} />
                       <TextInput<FilterDraft> name="nf" label="NF" placeholder="Número NF" maxLength={30} />
                       <TextInput<FilterDraft> name="nfs" label="NFS" placeholder="Número NFS" maxLength={30} />
@@ -228,10 +230,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
       }
       toolbar={
         <div className="grid gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <ChoiceTabs label="Tipo de cobrança" options={TABS} value={tipo} onChange={(t) => onSearchChange({ tipo: t === 'BOLETO' ? undefined : t, page: undefined })} />
-            <FilterChips chips={chips} />
-          </div>
+          <FilterChips chips={chips} />
           {resumo && (
             <div className="flex flex-wrap gap-2 text-sm" aria-label="Somas por status">
               <span className="border-warning/40 bg-warning/10 text-warning rounded-full border px-3 py-1 font-medium tabular-nums">Pendente: {brl(resumo.pendente)}</span>
@@ -254,7 +253,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
           <div className="grid gap-2">
             <div className="flex items-start justify-between gap-2">
               <div className="grid min-w-0">
-                <OsLink numero={c.osNumero} canVerOs={canVerOs} className="font-semibold" />
+                <OsLink numero={c.osNumero} codigo={c.osCodigo} canVerOs={canVerOs} className="font-semibold" />
                 <span className="text-muted-foreground truncate text-sm">{c.cliente.nome}</span>
               </div>
               <StatusPagamentoBadge status={c.status} />
@@ -277,11 +276,11 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
 }
 
 /** Nº da OS: link para o detalhe só com ordens_servico.ver. */
-function OsLink({ numero, canVerOs, className }: { numero: number; canVerOs: boolean; className?: string }) {
-  if (!canVerOs) return <span className={className}>#{numero}</span>
+function OsLink({ numero, codigo, canVerOs, className }: { numero: number; codigo: string; canVerOs: boolean; className?: string }) {
+  if (!canVerOs) return <span className={className}>#{codigo}</span>
   return (
     <Link to="/ordens-servico/$numero" params={{ numero }} className={className}>
-      #{numero}
+      #{codigo}
     </Link>
   )
 }

@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 
 export const osItem = (over: Partial<OsListItem> = {}): OsListItem => ({
   numero: 12,
+  codigo: '2026-0012',
   tipo: 'SERVICO',
   data: '2026-12-10',
   cliente: { id: 'c1', nome: 'Transportes Vale', documento: '11222333000181' },
@@ -22,6 +23,7 @@ export const osItem = (over: Partial<OsListItem> = {}): OsListItem => ({
   desconto: 50,
   totalComDesconto: 450,
   tiposPagamento: ['PIX'],
+  totalPago: 0,
   ...over,
 })
 
@@ -60,7 +62,7 @@ export const osDetail = (over: Partial<OsDetail> = {}): OsDetail => ({
 
 export const me = (permissions: string[]): MeResponse => ({ user: { id: 'u', name: 'Ana', email: 'a@b.c' }, group: null, role: null, isAdmin: false, permissions })
 
-export const ALL = ['ordens_servico.ver', 'ordens_servico.criar', 'ordens_servico.editar', 'ordens_servico.excluir']
+export const ALL = ['ordens_servico.ver', 'ordens_servico.excluir']
 
 /** Renderiza dentro de um router de memória (Links da OS) com QueryClient e TooltipProvider. */
 export function renderInRouter(ui: ReactElement, permissions: string[], path = '/ordens-servico') {

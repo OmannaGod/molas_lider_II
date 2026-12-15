@@ -9,6 +9,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
+import { usePageCrumb } from '@/lib/page-crumb'
 import { navTrail } from './nav'
 import { SidebarToggle } from './sidebar-toggle'
 import { UserMenu } from './user-menu'
@@ -24,7 +25,9 @@ interface AppTopbarProps {
  */
 export function AppTopbar({ me, onSignOut }: AppTopbarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const trail = navTrail(pathname)
+  const pageCrumb = usePageCrumb()
+  const nav = navTrail(pathname)
+  const trail = pageCrumb && nav.length > 0 ? [...nav, { label: pageCrumb }] : nav
 
   return (
     <header className="bg-card border-sidebar-border hidden h-14 shrink-0 items-center justify-between gap-2 border-b px-4 md:flex">

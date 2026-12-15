@@ -1,44 +1,84 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { FilterSelect, MOBILE_SHEET } from '@/components/data'
-import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+import { Printer } from 'lucide-react'
+import { useRef } from 'react'
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts'
+import { toast } from 'sonner'
+import { MOBILE_SHEET } from '@/components/data'
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { osGraficoQuery } from './os-api'
-import { hojeSP } from './os-search'
-import { MESES_CURTOS, abreviarBRL, brl } from './os-format'
+import { MESES, abreviarBRL, brl } from './os-format'
+
+// Cores do postomolas (paleta do Tailwind).
+const COR = {
+  emerald: 'var(--color-emerald-500)',
+  blue: 'var(--color-blue-300)',
+  amber: 'var(--color-amber-500)',
+  orange: 'var(--color-orange-500)',
+}
 
 const totalConfig = {
-  totalComDesconto: { label: 'Total c/ desconto', color: 'var(--chart-1)' },
-  desconto: { label: 'Desconto', color: 'var(--chart-5)' },
+  totalComDesconto: { label: 'Total c/ Desconto', color: COR.emerald },
+  desconto: { label: 'Desconto', color: COR.blue },
 } satisfies ChartConfig
 
 const SERIES = [
-  { key: 'totalServicos', label: 'Mão de obra (serviços)', color: 'var(--chart-3)' },
-  { key: 'totalMateriais', label: 'Materiais', color: 'var(--chart-2)' },
-  { key: 'totalSolda', label: 'Serviços de solda', color: 'var(--chart-4)' },
+  { key: 'totalServicos', titulo: 'Mão de Obra (Serviços)', label: 'Mão de Obra', color: COR.emerald, zeros: true },
+  { key: 'totalMateriais', titulo: 'Materiais', label: 'Materiais', color: COR.amber, zeros: true },
+  { key: 'totalSolda', titulo: 'Serviços de Solda', label: 'Solda', color: COR.orange, zeros: false },
 ] as const
+
+const MARGIN = { top: 25, right: 12, left: 0, bottom: 4 }
+const valueLabel = { fontSize: 10, fill: 'var(--color-neutral-600)' }
 
 interface OsChartDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  anoInicial: number
+  /** Ano dos filtros da lista. */
+  ano: number
 }
 
-/** Controle de OS por mês do ano (só serviço): total bruto x com desconto, mão de obra, materiais e solda. */
-export function OsChartDialog({ open, onOpenChange, anoInicial }: OsChartDialogProps) {
-  const [anoAtual] = useState(() => hojeSP().ano)
-  const [ano, setAno] = useState(anoInicial)
+/** "Controle de OS — {ano}" (igual ao postomolas): total geral (c/ desconto + bruto), mão de obra, materiais e solda por mês. */
+export function OsChartDialog({ open, onOpenChange, ano }: OsChartDialogProps) {
   const chart = useQuery({ ...osGraficoQuery(ano), enabled: open })
-  const anos = Array.from({ length: 6 }, (_, i) => String(anoAtual + 3 - i)).map((y) => ({ value: y, label: y }))
-  const rows = (chart.data ?? []).map((m) => ({ ...m, mes: MESES_CURTOS[m.mes - 1] }))
-  const vazio = rows.every((r) => r.totalOs === 0)
-  const somaOs = rows.reduce((s, r) => s + r.totalOs, 0)
-  const somaTotal = rows.reduce((s, r) => s + r.totalComDesconto, 0)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const rows = (chart.data ?? []).filter((m) => m.totalOs > 0).map((m) => ({ ...m, mes: MESES[m.mes - 1], totalBruto: m.totalComDesconto + m.desconto }))
+
+  const imprimir = () => {
+    const content = contentRef.current
+    if (!content) return
+    const win = window.open('', '_blank')
+    if (!win) {
+      toast.error('O navegador bloqueou a janela de impressão. Libere os pop-ups deste site.')
+      return
+    }
+    win.document.write(
+      `<!DOCTYPE html><html><head><title>Gráfico — Ordens de Serviço ${ano}</title><style>body{font-family:sans-serif;padding:24px;color:#171717}*{box-sizing:border-box}svg text{font-family:sans-serif}</style></head><body>${content.innerHTML}</body></html>`,
+    )
+    win.document.close()
+    win.focus()
+    setTimeout(() => {
+      win.print()
+      win.close()
+    }, 300)
+  }
+
+  const vazio = (
+    <div className="bg-muted/40 flex h-[180px] items-center justify-center rounded-lg border">
+      <p className="text-sm text-neutral-400">Nenhum dado para o período.</p>
+    </div>
+  )
+  const axes = (
+    <>
+      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+      <XAxis dataKey="mes" tickLine={false} axisLine={false} tickMargin={8} fontSize={11} />
+      <YAxis tickLine={false} axisLine={false} width={60} fontSize={11} tickFormatter={(v: number) => abreviarBRL(v)} />
+      <ChartTooltip cursor={{ fill: 'var(--muted)' }} content={<ChartTooltipContent valueFormatter={brl} />} />
+    </>
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,9 +86,11 @@ export function OsChartDialog({ open, onOpenChange, anoInicial }: OsChartDialogP
         <DialogHeader className="flex-row items-center justify-between gap-3 pr-8 text-left max-md:px-4 max-md:pt-5 max-md:pr-12 max-md:pb-3">
           <DialogTitle>Controle de OS — {ano}</DialogTitle>
           <DialogDescription className="sr-only">Totais das ordens de serviço por mês do ano.</DialogDescription>
-          <FilterSelect label="Ano" allLabel={String(ano)} options={anos} value={String(ano)} onChange={(v) => v && setAno(Number(v))} className="w-24" />
+          <Button type="button" variant="outline" size="icon" className="size-10 md:size-8" title="Imprimir" aria-label="Imprimir gráfico" onClick={imprimir}>
+            <Printer aria-hidden="true" />
+          </Button>
         </DialogHeader>
-        <div className="grid gap-6 max-md:px-4 max-md:pb-5">
+        <div ref={contentRef} className="flex flex-col gap-6 max-md:px-4 max-md:pb-5">
           {chart.isError ? (
             <div role="alert" className="grid justify-items-center gap-3 py-16 text-center text-sm">
               <p>{getErrorMessage(chart.error)}</p>
@@ -57,39 +99,51 @@ export function OsChartDialog({ open, onOpenChange, anoInicial }: OsChartDialogP
               </Button>
             </div>
           ) : !chart.data ? (
-            <Skeleton className="h-64 w-full md:h-80" />
-          ) : vazio ? (
-            <p className="text-muted-foreground py-16 text-center text-sm">Nenhuma OS em {ano}.</p>
+            <p className="py-16 text-center text-sm text-neutral-400">Carregando gráficos...</p>
           ) : (
             <>
-              <p className="text-muted-foreground text-sm">
-                {somaOs} OS · Total c/ desconto: <strong className="text-foreground tabular-nums">{brl(somaTotal)}</strong>
-              </p>
-              <ChartBlock title={`Total geral por mês — ${ano}`}>
-                <ChartContainer config={totalConfig} className="aspect-auto h-64 w-full md:h-72">
-                  <BarChart data={rows} margin={{ top: 8, right: 4, left: 4, bottom: 0 }} barCategoryGap="20%">
-                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                    <XAxis dataKey="mes" tickLine={false} axisLine={false} tickMargin={8} interval={0} fontSize={12} />
-                    <YAxis tickLine={false} axisLine={false} width={64} fontSize={11} tickFormatter={(v: number) => abreviarBRL(v)} />
-                    <ChartTooltip cursor={{ fill: 'var(--muted)' }} content={<ChartTooltipContent valueFormatter={brl} />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                    <Bar dataKey="totalComDesconto" stackId="a" fill="var(--color-totalComDesconto)" />
-                    <Bar dataKey="desconto" stackId="a" fill="var(--color-desconto)" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ChartContainer>
-              </ChartBlock>
-              {SERIES.map((s) => (
-                <ChartBlock key={s.key} title={`${s.label} por mês — ${ano}`}>
-                  <ChartContainer config={{ [s.key]: { label: s.label, color: s.color } }} className="aspect-auto h-56 w-full">
-                    <BarChart data={rows} margin={{ top: 8, right: 4, left: 4, bottom: 0 }} barCategoryGap="20%">
-                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                      <XAxis dataKey="mes" tickLine={false} axisLine={false} tickMargin={8} interval={0} fontSize={12} />
-                      <YAxis tickLine={false} axisLine={false} width={64} fontSize={11} tickFormatter={(v: number) => abreviarBRL(v)} />
-                      <ChartTooltip cursor={{ fill: 'var(--muted)' }} content={<ChartTooltipContent valueFormatter={brl} />} />
-                      <Bar dataKey={s.key} fill={`var(--color-${s.key})`} radius={[4, 4, 0, 0]} />
+              <section aria-label={`Total Geral por mês — ${ano}`}>
+                <div className="mb-3 flex items-center justify-between max-md:flex-wrap max-md:gap-2">
+                  <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">Total Geral por mês — {ano}</p>
+                  <div className="flex items-center gap-4 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-1">
+                    <Legenda cor={COR.emerald}>Total c/ Desconto</Legenda>
+                    <Legenda cor={COR.blue}>Total Bruto (label no topo)</Legenda>
+                  </div>
+                </div>
+                {rows.length === 0 ? (
+                  vazio
+                ) : (
+                  <ChartContainer config={totalConfig} className="aspect-auto h-[200px] w-full">
+                    <BarChart data={rows} margin={MARGIN}>
+                      {axes}
+                      <Bar dataKey="totalComDesconto" stackId="total" fill="var(--color-totalComDesconto)">
+                        <LabelList dataKey="totalComDesconto" position="insideTop" formatter={(v: unknown) => brl(Number(v))} style={{ fontSize: 10, fill: '#fff', fontWeight: 600 }} />
+                      </Bar>
+                      <Bar dataKey="desconto" stackId="total" fill="var(--color-desconto)" radius={[4, 4, 0, 0]}>
+                        <LabelList dataKey="totalBruto" position="top" formatter={(v: unknown) => brl(Number(v))} style={valueLabel} />
+                      </Bar>
                     </BarChart>
                   </ChartContainer>
-                </ChartBlock>
+                )}
+              </section>
+              {SERIES.map((s) => (
+                <section key={s.key} aria-label={`${s.titulo} por mês — ${ano}`}>
+                  <p className="mb-3 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+                    {s.titulo} por mês — {ano}
+                  </p>
+                  {rows.length === 0 ? (
+                    vazio
+                  ) : (
+                    <ChartContainer config={{ [s.key]: { label: s.label, color: s.color } }} className="aspect-auto h-[200px] w-full">
+                      <BarChart data={rows} margin={MARGIN}>
+                        {axes}
+                        <Bar dataKey={s.key} fill={`var(--color-${s.key})`} radius={[4, 4, 0, 0]}>
+                          <LabelList dataKey={s.key} position="top" formatter={(v: unknown) => (s.zeros || Number(v) > 0 ? brl(Number(v)) : '')} style={valueLabel} />
+                        </Bar>
+                      </BarChart>
+                    </ChartContainer>
+                  )}
+                </section>
               ))}
             </>
           )}
@@ -99,11 +153,11 @@ export function OsChartDialog({ open, onOpenChange, anoInicial }: OsChartDialogP
   )
 }
 
-function ChartBlock({ title, children }: { title: string; children: React.ReactNode }) {
+function Legenda({ cor, children }: { cor: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="grid gap-2">
-      <h3 className="text-sm font-semibold">{title}</h3>
+    <span className="flex items-center gap-1.5 text-xs text-neutral-500">
+      <span className="inline-block size-3 rounded-sm" style={{ background: cor }} />
       {children}
-    </section>
+    </span>
   )
 }

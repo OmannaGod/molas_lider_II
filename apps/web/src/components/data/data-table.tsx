@@ -19,6 +19,8 @@ export interface DataTableProps<T> {
   error?: unknown
   onRetry?: () => void
   emptyText?: string
+  /** Linha menor abaixo do emptyText (ex.: "Clique em + Nova OS para cadastrar."). */
+  emptyHint?: string
   getRowId?: (row: T) => string
   skeletonRows?: number
   className?: string
@@ -34,6 +36,7 @@ export function DataTable<T>({
   error,
   onRetry,
   emptyText = 'Nenhum registro encontrado.',
+  emptyHint,
   getRowId,
   skeletonRows = 5,
   className,
@@ -71,6 +74,7 @@ export function DataTable<T>({
         error={error}
         onRetry={onRetry}
         emptyText={emptyText}
+        emptyHint={emptyHint}
         skeletonRows={skeletonRows}
         className={className}
       />
@@ -119,7 +123,7 @@ export function DataTable<T>({
                   </>,
                 )
               : table.getRowModel().rows.length === 0
-                ? message(<Inbox className="size-6" aria-hidden="true" />, <p>{emptyText}</p>)
+                ? message(<Inbox className="size-6" aria-hidden="true" />, <><p>{emptyText}</p>{emptyHint && <p className="text-xs">{emptyHint}</p>}</>)
                 : table.getRowModel().rows.map((row) => (
                     <TableRow key={row.id}>
                       {row.getVisibleCells().map((cell) => (
@@ -141,12 +145,13 @@ interface CardListProps {
   error?: unknown
   onRetry?: () => void
   emptyText: string
+  emptyHint?: string
   skeletonRows: number
   className?: string
 }
 
 /** Versão mobile da DataTable: lista de cards que rola por dentro, com os mesmos estados. */
-function CardList({ rows, isLoading, error, onRetry, emptyText, skeletonRows, className }: CardListProps) {
+function CardList({ rows, isLoading, error, onRetry, emptyText, emptyHint, skeletonRows, className }: CardListProps) {
   const box = (children: React.ReactNode) => (
     <div className="bg-card text-muted-foreground flex flex-col items-center justify-center gap-2 rounded-xl border p-8 text-center shadow-xs">
       {children}
@@ -170,6 +175,7 @@ function CardList({ rows, isLoading, error, onRetry, emptyText, skeletonRows, cl
       <>
         <Inbox className="size-6" aria-hidden="true" />
         <p>{emptyText}</p>
+        {emptyHint && <p className="text-xs">{emptyHint}</p>}
       </>,
     )
   }

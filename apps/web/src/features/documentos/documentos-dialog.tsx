@@ -28,6 +28,8 @@ export interface DocumentosDialogProps {
   canDelete: boolean
   /** Só clientes: aberto pelo detalhe da OS — lista só os documentos dessa OS (dá para ver todos) e já vincula os novos. */
   osNumero?: number
+  /** Código "AAAA-NNNN" da OS (só para exibir). */
+  osCodigo?: string
 }
 
 const PAGE_SIZE = 10
@@ -40,7 +42,7 @@ const ANO_OPTIONS = Array.from({ length: 10 }, (_, i) => String(anoAtual - i)).m
 const DONOS: Record<DocEscopoPath, string> = { colaboradores: 'colaboradores', clientes: 'clientes' }
 
 /** Documentos de um colaborador/cliente: tipos à esquerda, registros do tipo à direita (no mobile, um painel por vez). */
-export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, canDelete, osNumero }: DocumentosDialogProps) {
+export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, canDelete, osNumero, osCodigo }: DocumentosDialogProps) {
   const comOs = escopo === 'clientes'
   const [soDaOs, setSoDaOs] = useState(!!osNumero)
   const tipos = useQuery({ ...docTiposQuery(escopo), enabled: open })
@@ -130,7 +132,7 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
                           setPage(1)
                         }}
                       >
-                        Só da OS #{osNumero}
+                        Só da OS #{osCodigo ?? osNumero}
                       </Button>
                     )}
                     <FilterSelect
@@ -173,6 +175,7 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
                       tipoId={tipo.id}
                       clienteId={comOs ? dono.id : undefined}
                       osNumero={comOs ? osNumero : undefined}
+                      osCodigo={comOs ? osCodigo : undefined}
                       onCancel={() => setFormOpen(false)}
                       onSubmit={async (input, onProgress) => {
                         setUploading(true)
@@ -209,7 +212,7 @@ export function DocumentosDialog({ open, onOpenChange, escopo, dono, canEdit, ca
                       </Button>
                     </div>
                   ) : docs.data.data.length === 0 ? (
-                    <p className="text-muted-foreground py-8 text-center text-sm">{soDaOs ? `Nenhum registro da OS #${osNumero} neste tipo.` : ano ? 'Nenhum registro neste período.' : 'Nenhum registro neste tipo.'}</p>
+                    <p className="text-muted-foreground py-8 text-center text-sm">{soDaOs ? `Nenhum registro da OS #${osCodigo ?? osNumero} neste tipo.` : ano ? 'Nenhum registro neste período.' : 'Nenhum registro neste tipo.'}</p>
                   ) : (
                     <ul aria-label="Documentos" className="grid gap-2">
                       {docs.data.data.map((d) => (
@@ -257,7 +260,7 @@ function DocumentoRow({ documento: d, comOs = false, url, onRemove }: { document
       setConfirming(false)
     }
   }
-  const info = [formatIsoDateBR(d.data), comOs && `OS ${d.osNumero ? `#${d.osNumero}` : '—'}`, formatBytes(d.size), d.createdBy?.name].filter(Boolean).join(' · ')
+  const info = [formatIsoDateBR(d.data), comOs && `OS ${d.osCodigo ? `#${d.osCodigo}` : '—'}`, formatBytes(d.size), d.createdBy?.name].filter(Boolean).join(' · ')
   return (
     <li className="bg-card flex items-center gap-3 rounded-lg border p-2.5">
       <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-md">

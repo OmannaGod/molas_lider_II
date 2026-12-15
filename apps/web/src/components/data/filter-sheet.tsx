@@ -17,6 +17,8 @@ interface FilterSheetProps<T extends FieldValues> {
   onApply: (values: T) => void
   resolver?: Resolver<T>
   title?: string
+  /** Botão com rótulo (ex.: "Filtrar") no lugar do ícone. */
+  triggerLabel?: string
   /** Campos do formulário (componentes de @/components/form). */
   children: ReactNode
 }
@@ -32,6 +34,7 @@ export function FilterSheet<T extends FieldValues>({
   onApply,
   resolver,
   title = 'Filtros',
+  triggerLabel,
   children,
 }: FilterSheetProps<T>) {
   const [open, setOpen] = useState(false)
@@ -51,8 +54,9 @@ export function FilterSheet<T extends FieldValues>({
       <Tooltip>
         <TooltipTrigger asChild>
           <SheetTrigger asChild>
-            <Button type="button" variant="outline" size="icon" aria-label="Filtros" className="relative shrink-0">
+            <Button type="button" variant="outline" size={triggerLabel ? 'default' : 'icon'} aria-label={triggerLabel ? undefined : 'Filtros'} className="relative shrink-0">
               <Funnel aria-hidden="true" />
+              {triggerLabel && <span className="max-sm:sr-only">{triggerLabel}</span>}
               {activeCount > 0 && (
                 <span className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums">
                   {activeCount}

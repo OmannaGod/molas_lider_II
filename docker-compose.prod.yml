@@ -6,7 +6,9 @@ name: molas-lider
 
 services:
   postgres:
-    image: postgres:16-alpine
+    # postgres:17 (Debian), igual à produção no Dokploy. Não use 18+ (PGDATA padrão mudou). Trocar a major
+    # de um volume já existente exige dump/restore (pg_dump -Fc + pg_restore no volume novo).
+    image: postgres:17
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER}

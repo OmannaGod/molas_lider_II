@@ -52,7 +52,6 @@ export function OsListPage({ search, onSearchChange }: OsListPageProps) {
   const { page = 1, tipo = 'SERVICO', placa, clienteId, clienteNome } = search
   const [hoje] = useState(() => hojeSP())
   const per = periodo(search, hoje)
-  const canDelete = usePermission(PERMISSIONS.ORDENS_SERVICO_EXCLUIR)
   const canCobrancas = usePermission(PERMISSIONS.COBRANCAS_VER)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [deleting, setDeleting] = useState<number | null>(null)
@@ -144,25 +143,23 @@ export function OsListPage({ search, onSearchChange }: OsListPageProps) {
                   → OS
                 </Button>
               )}
-              {canDelete && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  title="Excluir"
-                  aria-label={`Excluir OS #${osCodigo(os)}`}
-                  className="hover:text-destructive hover:bg-destructive/10 size-7 text-neutral-400"
-                  onClick={() => setDeleting(os.numero)}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                title="Excluir"
+                aria-label={`Excluir OS #${osCodigo(os)}`}
+                className="hover:text-destructive hover:bg-destructive/10 size-7 text-neutral-400"
+                onClick={() => setDeleting(os.numero)}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+              </Button>
             </div>
           )
         },
       },
     ]
-  }, [abrir, canDelete, converter.isPending, converterOs, deleting, excluir, remove.isPending, setDeleting])
+  }, [abrir, converter.isPending, converterOs, deleting, excluir, remove.isPending, setDeleting])
 
   const renderCard = (os: OsListItem) => (
     <RecordCard
@@ -196,11 +193,9 @@ export function OsListPage({ search, onSearchChange }: OsListPageProps) {
                 → OS
               </Button>
             )}
-            {canDelete && (
-              <Button type="button" variant="outline" size="icon" title="Excluir" aria-label={`Excluir OS #${osCodigo(os)}`} className="text-destructive size-10" onClick={() => setDeleting(os.numero)}>
-                <Trash2 aria-hidden="true" />
-              </Button>
-            )}
+            <Button type="button" variant="outline" size="icon" title="Excluir" aria-label={`Excluir OS #${osCodigo(os)}`} className="text-destructive size-10" onClick={() => setDeleting(os.numero)}>
+              <Trash2 aria-hidden="true" />
+            </Button>
           </>
         )
       }

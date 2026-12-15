@@ -62,7 +62,7 @@ export const osDetail = (over: Partial<OsDetail> = {}): OsDetail => ({
 
 export const me = (permissions: string[]): MeResponse => ({ user: { id: 'u', name: 'Ana', email: 'a@b.c' }, group: null, role: null, isAdmin: false, permissions })
 
-export const ALL = ['ordens_servico.ver', 'ordens_servico.excluir']
+export const ALL = ['ordens_servico.ver']
 
 /** Renderiza dentro de um router de memória (Links da OS) com QueryClient e TooltipProvider. */
 export function renderInRouter(ui: ReactElement, permissions: string[], path = '/ordens-servico') {

@@ -145,12 +145,12 @@ describe('OsListPage', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Erro ao excluir OS.'))
   })
 
-  it('sem ordens_servico.excluir: tem Nova OS e Ver, mas não o botão de excluir', async () => {
+  it('só ordens_servico.ver: tem Nova OS, Ver e excluir', async () => {
     setup(['ordens_servico.ver'])
     const row = await rowOf('2026-0012')
     expect(screen.getByRole('button', { name: 'Nova OS' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Cobranças' })).not.toBeInTheDocument()
     expect(within(row).getByRole('button', { name: 'Ver' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Excluir/ })).not.toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Excluir OS #2026-0012' })).toBeInTheDocument()
   })
 })

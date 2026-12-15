@@ -4,7 +4,7 @@
  *
  * CNPJ, endereço e telefone aparecem no detalhe e na impressão da OS.
  * RESERVADO (ainda placeholder): razão social. Campos vazios ('' ou []) não aparecem nas telas e impressões.
- * O brasão (logo larga 2:1, "Posto de Molas Lider II") é um arquivo em `public/empresa/`: troque o arquivo mantendo o nome ou ajuste o caminho.
+ * O brasão (logo 08 "Feixe realista dourado - fundo claro", 900×510 ≈ 1,76:1) é um arquivo em `public/empresa/`: troque o arquivo mantendo o nome ou ajuste o caminho.
  */
 export interface Empresa {
   /** Nome exibido em títulos e textos ("Molas Líder"). */
@@ -16,7 +16,7 @@ export interface Empresa {
   /** Um ou mais telefones; a impressão mostra só os que existirem (hoje: um). */
   telefones: string[]
   endereco: string
-  /** Brasão (logo 2:1) do detalhe e da impressão da OS. */
+  /** Brasão (logo ≈ 1,76:1) do detalhe e da impressão da OS. */
   brasao: string
 }
 

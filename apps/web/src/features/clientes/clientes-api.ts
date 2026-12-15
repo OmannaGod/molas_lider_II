@@ -1,18 +1,13 @@
 import {
-  type CepLookup,
   type ClienteDetail,
-  type CnpjLookup,
   type CreateClienteInput,
   type CreateVeiculoInput,
   type ListClientesQuery,
   type UpdateClienteInput,
   type UpdateVeiculoInput,
   type Veiculo,
-  cepLookupSchema,
   clienteDetailSchema,
   clienteListResponseSchema,
-  cnpjLookupSchema,
-  onlyDigits,
   veiculoListResponseSchema,
   veiculoSchema,
 } from '@molas/shared'
@@ -48,16 +43,6 @@ export const veiculosQuery = (clienteId: string) =>
     queryKey: clientesKeys.veiculos(clienteId),
     queryFn: async () => veiculoListResponseSchema.parse((await api.get(`/api/clientes/${clienteId}/veiculos`)).data).data,
   })
-
-/** Consulta CNPJ na Receita (via API). 404 CNPJ_NOT_FOUND, 502 CNPJ_LOOKUP_FAILED, 429. */
-export async function lookupCnpj(cnpj: string): Promise<CnpjLookup> {
-  return cnpjLookupSchema.parse((await api.get(`/api/lookup/cnpj/${onlyDigits(cnpj)}`)).data)
-}
-
-/** Consulta CEP (via API). 404 CEP_NOT_FOUND, 502 CEP_LOOKUP_FAILED, 429. */
-export async function lookupCep(cep: string): Promise<CepLookup> {
-  return cepLookupSchema.parse((await api.get(`/api/lookup/cep/${onlyDigits(cep)}`)).data)
-}
 
 export function useClienteMutations() {
   const queryClient = useQueryClient()

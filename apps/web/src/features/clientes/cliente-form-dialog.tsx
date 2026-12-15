@@ -7,7 +7,6 @@ import { toast } from 'sonner'
 import { FormDialog } from '@/components/data'
 import { CheckboxField, Select, TextInput } from '@/components/form'
 import { Button } from '@/components/ui/button'
-import { HttpError, getErrorMessage } from '@/lib/api'
 import { formatCep, formatCnpj, formatCpf, formatPhone } from '@/lib/masks'
 import { cn } from '@/lib/utils'
 import {
@@ -24,7 +23,7 @@ import {
   mergeLookup,
   toClienteInput,
 } from './cliente-form'
-import { lookupCep, lookupCnpj } from './clientes-api'
+import { lookupCep, lookupCnpj, lookupErrorMessage } from '@/features/lookup/lookup-api'
 
 interface ClienteFormDialogProps {
   open: boolean
@@ -36,16 +35,6 @@ interface ClienteFormDialogProps {
 const UF_OPTIONS = UFS.map((uf) => ({ value: uf, label: uf }))
 const resolver = zodResolver(clienteFormSchema)
 const legendClass = 'text-muted-foreground mb-4 text-xs font-semibold tracking-wide uppercase'
-
-/** Mensagem amigável das consultas externas (a API devolve 404/502/429). */
-function lookupErrorMessage(err: unknown, what: 'CNPJ' | 'CEP'): string {
-  if (err instanceof HttpError) {
-    if (err.code === `${what}_NOT_FOUND`)
-      return what === 'CNPJ' ? 'CNPJ não encontrado na Receita. Preencha os dados manualmente.' : 'CEP não encontrado. Preencha o endereço manualmente.'
-    if (err.code === `${what}_LOOKUP_FAILED`) return `Consulta de ${what} indisponível agora. Preencha manualmente.`
-  }
-  return getErrorMessage(err)
-}
 
 export function ClienteFormDialog(props: ClienteFormDialogProps) {
   if (!props.open) return null

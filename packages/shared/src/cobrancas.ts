@@ -20,12 +20,12 @@ export const listCobrancasQuerySchema = anoMesQuerySchema
     page: z.coerce.number().int().min(1, "page deve ser >= 1").default(1),
     pageSize: z.coerce.number().int().min(1).max(100, "pageSize máximo é 100").default(20),
     tipo: z.enum(TIPOS_COBRANCA, { error: "Tipo deve ser BOLETO ou PIX" }),
-    /** número da OS: contém (texto do número, como no postomolas) */
+    /** número ou código (AAAA-NNNN) da OS: contém (texto, como no postomolas) */
     os: z
       .string()
       .trim()
-      .max(10)
-      .regex(/^\d*$/, "Use só dígitos no número da OS")
+      .max(15)
+      .regex(/^[\d-]*$/, "Use só dígitos e hífen no número da OS")
       .optional()
       .transform((v) => v || undefined),
     nf: contains(30),
@@ -42,6 +42,8 @@ export type ListCobrancasQuery = z.input<typeof listCobrancasQuerySchema>;
 export const cobrancaSchema = z.object({
   pagamentoId: z.string(),
   osNumero: z.number().int(),
+  /** AAAA-NNNN */
+  osCodigo: z.string(),
   nf: z.string().nullable(),
   nfs: z.string().nullable(),
   placa: z.string().nullable(),

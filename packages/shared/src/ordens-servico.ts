@@ -40,6 +40,9 @@ export function parcelasValores(valor: number, n: number): number[] {
 /** Valor líquido de débito/crédito: V − V·T/100 (centavos). */
 export const valorLiquido = (valor: number, taxaPercentual: number) => round2(valor - (valor * taxaPercentual) / 100);
 
+/** Código exibido da OS: AAAA-NNNN (ano da data da OS + número global com 4 dígitos; não reinicia por ano). */
+export const osCodigo = (numero: number, dataIso: string) => `${dataIso.slice(0, 4)}-${String(numero).padStart(4, "0")}`;
+
 /** Total pago da OS (igual ao postomolas): Σ (valorLiquido ?? valor) de TODOS os pagamentos, qualquer status. */
 export const somaPagamentos = (pagamentos: { valor: number; valorLiquido: number | null }[]) =>
   pagamentos.reduce((s, p) => s + toCents(p.valorLiquido ?? p.valor), 0) / 100;
@@ -246,6 +249,8 @@ const totaisFields = {
 
 export const osListItemSchema = z.object({
   numero: z.number().int(),
+  /** AAAA-NNNN (ver `osCodigo`) */
+  codigo: z.string(),
   tipo: z.enum(TIPOS_OS),
   data: z.string(),
   cliente: z.object({ id: z.string(), nome: z.string(), documento: z.string().nullable() }),

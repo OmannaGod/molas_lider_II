@@ -8,6 +8,7 @@ import {
   listOsQuerySchema,
   parcelasValores,
   somaPagamentos,
+  osCodigo,
   todaySP,
   valorLiquido,
 } from "../src";
@@ -19,6 +20,8 @@ describe("dinheiro", () => {
   it("parcelas: floor por parcela, a última absorve a sobra", () => {
     expect(somaPagamentos([{ valor: 0.1, valorLiquido: 0.1 }, { valor: 0.2, valorLiquido: null }, { valor: 100, valorLiquido: 97 }])).toBe(97.3);
     expect(somaPagamentos([])).toBe(0);
+    expect(osCodigo(5, "2026-03-01")).toBe("2026-0005");
+    expect(osCodigo(12345, "2025-12-31")).toBe("2025-12345");
     expect(parcelasValores(100, 3)).toEqual([33.33, 33.33, 33.34]);
     expect(parcelasValores(1000, 1)).toEqual([1000]);
     expect(parcelasValores(0.05, 2)).toEqual([0.02, 0.03]);
@@ -74,6 +77,7 @@ describe("OS", () => {
     expect(paths(listOsQuerySchema.safeParse({ mes: "2" }))).toEqual(["ano"]);
     expect(listCobrancasQuerySchema.parse({ tipo: "BOLETO", os: " 12 " })).toEqual({ page: 1, pageSize: 20, tipo: "BOLETO", os: "12" });
     expect(listCobrancasQuerySchema.safeParse({ tipo: "BOLETO", os: "12a" }).success).toBe(false);
+    expect(listCobrancasQuerySchema.parse({ tipo: "BOLETO", os: "2026-0005" }).os).toBe("2026-0005");
     expect(listCobrancasQuerySchema.safeParse({}).success).toBe(false);
   });
 });

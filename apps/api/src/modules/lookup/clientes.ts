@@ -1,8 +1,9 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { ERROR_CODES, onlyDigits } from "@molas/shared";
+import { ERROR_CODES, onlyDigits, osCodigo } from "@molas/shared";
 import { toIsoDate } from "../../lib/dates";
 import { AppError } from "../../lib/errors";
 import { escapeLike } from "../../lib/like";
+import { isTrechoOs, numerosOsPorTrecho } from "../../lib/os-codigo";
 
 const clienteNotFound = () => new AppError(404, ERROR_CODES.NOT_FOUND, "Cliente não encontrado");
 
@@ -47,12 +48,7 @@ export async function lookupOsDoCliente(prisma: PrismaClient, clienteId: string,
   await assertCliente(prisma, clienteId);
   const or: Prisma.OrdemServicoWhereInput[] = [];
   if (q) {
-    const digits = q.replace(/\D/g, "");
-    if (digits && digits === q.trim()) {
-      const rows = await prisma.$queryRaw<{ numero: number }[]>(Prisma.sql`
-        SELECT "numero" FROM "ordem_servico" WHERE "clienteId" = ${clienteId} AND "numero"::text LIKE ${`%${digits}%`}`);
-      or.push({ numero: { in: rows.map((r) => r.numero) } });
-    }
+    if (isTrechoOs(q)) or.push({ numero: { in: await numerosOsPorTrecho(prisma, q, { clienteId }) } });
     const placa = escapeLike(q.toUpperCase().replace(/[^A-Z0-9]/g, ""));
     if (placa.length >= 3) or.push({ placa: { contains: placa } }, { veiculo: { placa: { contains: placa } } });
     if (or.length === 0) return { data: [] };
@@ -63,5 +59,5 @@ export async function lookupOsDoCliente(prisma: PrismaClient, clienteId: string,
     orderBy: { numero: "desc" },
     take: limit,
   });
-  return { data: rows.map((r) => ({ numero: r.numero, data: toIsoDate(r.data), tipo: r.tipo, placa: r.veiculo?.placa ?? r.placa, modelo: r.veiculo?.modelo ?? r.modelo })) };
+  return { data: rows.map((r) => ({ numero: r.numero, codigo: osCodigo(r.numero, toIsoDate(r.data)), data: toIsoDate(r.data), tipo: r.tipo, placa: r.veiculo?.placa ?? r.placa, modelo: r.veiculo?.modelo ?? r.modelo })) };
 }

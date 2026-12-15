@@ -65,6 +65,8 @@ export const documentoSchema = z.object({
   observacao: z.string().nullable(),
   /** Só documentos de cliente (OS vinculada). */
   osNumero: z.number().int().nullable(),
+  /** AAAA-NNNN da OS vinculada (null sem OS) */
+  osCodigo: z.string().nullable(),
   fileName: z.string(),
   mimeType: z.string(),
   size: z.number().int(),

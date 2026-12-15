@@ -403,9 +403,9 @@ Query comum: `q` (opcional, até 100) e `limit` (1–50, padrão 20; >50 → 400
   `q` busca em nome e razão social (contém, sem caixa, `%`/`_` literais), documento (só os dígitos, com 3+) e placa
   dos veículos (sem máscara, com 3+).
 - `GET /api/lookup/clientes/:id/veiculos` → `{ data: [{ id, modelo, placa }] }` (todos, por modelo). 404 cliente inexistente.
-- `GET /api/lookup/clientes/:id/ordens-servico?q=` → `{ data: [{ numero, tipo, data, placa, modelo }] }`, OS **e**
-  orçamentos do cliente, `numero` desc, sem filtro de período. `q` só dígitos → número **contém** (texto) ou placa;
-  senão placa (cadastrada ou digitada, sem máscara, 3+). `placa`/`modelo` vêm do veículo cadastrado ou do digitado
+- `GET /api/lookup/clientes/:id/ordens-servico?q=` → `{ data: [{ numero, codigo, tipo, data, placa, modelo }] }`, OS **e**
+  orçamentos do cliente, `numero` desc, sem filtro de período. `q` só dígitos/hífen → número ou código **contém** (ver
+  Ordens de serviço › Número e código) ou placa; senão placa (cadastrada ou digitada, sem máscara, 3+). `placa`/`modelo` vêm do veículo cadastrado ou do digitado
   (podem ser `null`). 404 cliente inexistente. Alimenta o campo OS dos documentos do cliente.
 
 ## Colaboradores
@@ -477,7 +477,7 @@ Documento de outro dono pela URL → 404.
 
 **Vínculo com OS (só documentos de cliente):** campo `osNumero` no upload (multipart) e no `PATCH` (`null` desvincula); a OS
 precisa ser **do mesmo cliente** (senão 400 `details: [{ "path": "osNumero", "message": "OS não encontrada para este cliente" }]`).
-Filtro `?osNumero=N` na lista. Excluir a OS desvincula o documento (não apaga). `Documento.osNumero` vem `null` nos colaboradores.
+Filtro `?osNumero=N` na lista. Excluir a OS desvincula o documento (não apaga). `Documento.osNumero` vem `null` nos colaboradores. `Documento.osCodigo` = código `AAAA-NNNN` da OS vinculada (`null` sem OS).
 
 ## Fornecedores
 
@@ -505,6 +505,11 @@ Preencher pelo CNPJ: `GET /api/lookup/cnpj/:cnpj` (seção Clientes), que traz `
 OS e orçamentos (mesma tabela, `tipo` `SERVICO` | `ORCAMENTO`). Valores em **número** (R$ com 2 casas; quantidade com 3);
 datas `YYYY-MM-DD`; "hoje" = America/Sao_Paulo. **Toda escrita em `/api/ordens-servico/:numero/*` devolve a `OsDetail` inteira**
 (201 ao criar, 200 nas demais, inclusive `DELETE` de item/pagamento/pendência). Exceção: `DELETE /:numero` → 204.
+
+**Número e código:** `numero` é a sequência global do banco (OS e orçamentos compartilham; não reinicia por ano) e continua
+sendo a chave das rotas. Para exibir/buscar, `codigo` = **`AAAA-NNNN`**: ano da `data` da OS + `numero` com 4 dígitos à
+esquerda (ex. `2026-0005`; acima de 9999 não trunca: `2026-12345`). Helper no shared: `osCodigo(numero, data)`. Busca por
+número/código ('contém'): só dígitos casa o número puro ou com 4 dígitos (`5`, `0005`); com hífen casa o código (`2026-00`).
 
 | Rota | Permissão |
 |---|---|
@@ -584,7 +589,7 @@ Ordem: número desc. Resposta:
 ```
 `resumo` soma **todas** as OS do filtro (não só a página).
 
-`OsListItem = { numero, tipo, data, cliente: { id, nome, documento }, funcionarios: [{ id, nomeCompleto }], placa, modelo, nf, nfs,
+`OsListItem = { numero, codigo, tipo, data, cliente: { id, nome, documento }, funcionarios: [{ id, nomeCompleto }], placa, modelo, nf, nfs,
 vencimento, totalServicos, totalMateriais, totalGeral, desconto, totalComDesconto, tiposPagamento: TipoPagamento[], totalPago }`.
 
 **`totalPago`** (lista, resumo e detalhe) = Σ `valorLiquido` (= `valor` sem taxa) de **todos** os pagamentos da OS, **qualquer
@@ -606,11 +611,12 @@ Uma linha por **parcela de boleto ou pix parcelado** de **OS de serviço** (pix 
 orçamentos ficam fora). Permissões: `cobrancas.ver` (GET), `cobrancas.editar` (marcar pago/pendente).
 
 `GET /api/cobrancas?tipo=BOLETO|PIX` (**obrigatório**) `&os=&nf=&nfs=&placa=&cliente=&status=PENDENTE|PAGO|VENCIDO&ano=&mes=&page=&pageSize=`
-- `os` contém (texto do número, só dígitos: `os=2` acha 2, 12, 120…); `nf`, `nfs`, `placa`, `cliente` (nome) contêm, sem caixa; `ano`/`mes` sobre o **vencimento** (sem vencimento, a
+- `os` contém, por número ou código (só dígitos e hífen; `os=2` acha 2, 12, 120…; `os=2026-0005`; ver Ordens de serviço ›
+  Número e código); `nf`, `nfs`, `placa`, `cliente` (nome) contêm, sem caixa; `ano`/`mes` sobre o **vencimento** (sem vencimento, a
   data da OS); `pageSize` padrão **20**. Ordem: vencimento (sem vencimento por último), OS desc, parcela.
 - Resposta `{ data: Cobranca[], meta, resumo: { pendente, vencido, pago } }` (somas em R$ do filtro, ignorando `status`).
 
-`Cobranca = { pagamentoId, osNumero, nf, nfs, placa, modelo, cliente: { id, nome }, dataOs, tipo, parcelaNumero, parcelaTotal,
+`Cobranca = { pagamentoId, osNumero, osCodigo, nf, nfs, placa, modelo, cliente: { id, nome }, dataOs, tipo, parcelaNumero, parcelaTotal,
 vencimento, valor, status, pagoEm }`.
 
 `PATCH /api/cobrancas/:pagamentoId` `{ "status": "PAGO" | "PENDENTE" }` → `Cobranca` (pagamento que não é cobrança → 404).

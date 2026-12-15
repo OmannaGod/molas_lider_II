@@ -2,6 +2,7 @@ import type { Readable } from "node:stream";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
+  osCodigo,
   ERROR_CODES,
   documentoFieldsSchema,
   type DocEscopo,
@@ -126,6 +127,7 @@ export async function deleteDocTipo(prisma: PrismaClient, escopo: DocEscopo, id:
 const docInclude = {
   tipo: { select: { id: true, nome: true } },
   createdBy: { select: { id: true, name: true } },
+  ordemServico: { select: { numero: true, data: true } },
 } satisfies Prisma.DocumentoInclude;
 type DocRow = Prisma.DocumentoGetPayload<{ include: typeof docInclude }>;
 
@@ -135,6 +137,7 @@ const toDocumento = (d: DocRow): Documento => ({
   data: toIsoDate(d.data),
   observacao: d.observacao,
   osNumero: d.osNumero,
+  osCodigo: d.ordemServico ? osCodigo(d.ordemServico.numero, toIsoDate(d.ordemServico.data)) : null,
   fileName: d.fileName,
   mimeType: d.mimeType,
   size: d.size,

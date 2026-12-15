@@ -197,7 +197,7 @@ describe("lista e gráfico", () => {
     const list = await call(app, "GET", "/api/ordens-servico?ano=2026&mes=3", admin);
     expect(list.statusCode).toBe(200);
     expect(list.json().data.map((o: { numero: number }) => o.numero)).toEqual([b.numero, a.numero]);
-    expect(list.json().data[1]).toMatchObject({ placa: "AAA1111", totalGeral: 100, desconto: 10, totalComDesconto: 90, tiposPagamento: ["PIX"], totalPago: 10 });
+    expect(list.json().data[1]).toMatchObject({ placa: "AAA1111", totalGeral: 100, desconto: 10, totalComDesconto: 90, tiposPagamento: ["PIX"], totalPago: 10, codigo: `2026-${String(a.numero).padStart(4, "0")}` });
     expect(list.json().data[0]).toMatchObject({ placa: "ABC1D23", modelo: "VOLVO FH", totalMateriais: 50, totalPago: 30 });
     expect(list.json().resumo).toEqual({ quantidade: 2, totalServicos: 100, totalMateriais: 50, totalGeral: 150, desconto: 10, totalComDesconto: 140, totalPago: 40 });
     expect(list.json().meta).toEqual({ page: 1, pageSize: 15, total: 2, totalPages: 1 });
@@ -248,12 +248,14 @@ describe("exclusões e vínculos", () => {
     const r = await up({ tipoId: tipo, osNumero: String(o.numero) });
     expect(r.statusCode, r.body).toBe(201);
     expect(r.json().data[0].osNumero).toBe(o.numero);
+    expect(r.json().data[0].osCodigo).toMatch(/^\d{4}-\d{4}$/);
     await up({ tipoId: tipo });
     const filtered = await call(app, "GET", `/api/clientes/${clienteId}/documentos?osNumero=${o.numero}`, admin);
     expect(filtered.json().meta.total).toBe(1);
     const docId = r.json().data[0].id;
     const unlink = await call(app, "PATCH", `/api/clientes/${clienteId}/documentos/${docId}`, admin, { osNumero: null });
     expect(unlink.json().osNumero).toBeNull();
+    expect(unlink.json().osCodigo).toBeNull();
     await call(app, "PATCH", `/api/clientes/${clienteId}/documentos/${docId}`, admin, { osNumero: o.numero });
     await call(app, "DELETE", os(o.numero), admin);
     expect((await prisma.documento.findUnique({ where: { id: docId } }))!.osNumero).toBeNull();

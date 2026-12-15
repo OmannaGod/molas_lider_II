@@ -50,7 +50,7 @@ describe("cobranças", () => {
       [2, "PENDENTE", "2099-03-10"],
       [3, "PENDENTE", null],
     ]);
-    expect(b.data[0]).toMatchObject({ osNumero: n1, nf: "NF-100", placa: "AAA1111", cliente: { nome: "Transportes Silva" }, dataOs: "2026-01-05", tipo: "BOLETO", parcelaTotal: 3, valor: 100 });
+    expect(b.data[0]).toMatchObject({ osNumero: n1, nf: "NF-100", placa: "AAA1111", cliente: { nome: "Transportes Silva" }, osCodigo: "2026-0001", dataOs: "2026-01-05", tipo: "BOLETO", parcelaTotal: 3, valor: 100 });
     expect(b.resumo).toEqual({ pendente: 200, vencido: 100, pago: 0 });
 
     const pix = (await call(app, "GET", "/api/cobrancas?tipo=PIX", admin)).json();
@@ -64,6 +64,11 @@ describe("cobranças", () => {
     expect(await total("tipo=PIX&os=2")).toBe(2);
     expect(await total("tipo=BOLETO&os=2")).toBe(0);
     expect(await total("tipo=BOLETO&os=99")).toBe(0);
+    // código AAAA-NNNN (ano da data da OS + número com 4 dígitos), também 'contém'
+    expect(await total("tipo=BOLETO&os=2026-0001")).toBe(3);
+    expect(await total("tipo=BOLETO&os=0001")).toBe(3);
+    expect(await total("tipo=PIX&os=26-000")).toBe(2);
+    expect(await total("tipo=PIX&os=2025-0002")).toBe(0);
     expect(await total("tipo=BOLETO&nf=nf-1")).toBe(3);
     expect(await total("tipo=PIX&nfs=s-9")).toBe(2);
     expect(await total("tipo=BOLETO&placa=aaa")).toBe(3);

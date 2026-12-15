@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import {
   ERROR_CODES,
+  osCodigo,
   somaPagamentos,
   todaySP,
   type CreateOsData,
@@ -49,6 +50,7 @@ function totais(r: { totalServicos: Prisma.Decimal; totalMateriais: Prisma.Decim
 function toListItem(r: ListRow): OsListItem {
   return {
     numero: r.numero,
+    codigo: osCodigo(r.numero, toIsoDate(r.data)),
     tipo: r.tipo,
     data: toIsoDate(r.data),
     cliente: r.cliente,

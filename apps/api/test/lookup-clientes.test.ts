@@ -57,12 +57,14 @@ describe("lookup de clientes (seleção na OS)", () => {
 
     const all = (await call(app, "GET", `/api/lookup/clientes/${silva}/ordens-servico`, admin)).json().data;
     expect(all).toHaveLength(12);
-    expect(all[0]).toEqual({ numero: 12, data: "2026-03-01", tipo: "ORCAMENTO", placa: "ABC1D23", modelo: "VOLVO FH" });
+    expect(all[0]).toEqual({ numero: 12, codigo: "2026-0012", data: "2026-03-01", tipo: "ORCAMENTO", placa: "ABC1D23", modelo: "VOLVO FH" });
     const nums = async (q: string) =>
       (await call(app, "GET", `/api/lookup/clientes/${silva}/ordens-servico?q=${encodeURIComponent(q)}`, admin)).json().data.map((o: { numero: number }) => o.numero);
     expect(await nums("1")).toEqual([12, 11, 10, 1]);
     expect(await nums("abc-1d")).toEqual([12]);
     expect(await nums("13")).toEqual([]);
+    expect(await nums("2026-001")).toEqual([12, 11, 10]);
+    expect(await nums("0005")).toEqual([5]);
     expect((await call(app, "GET", "/api/lookup/clientes/nao-existe/ordens-servico", admin)).statusCode).toBe(404);
   });
 

@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import {
+  osCodigo,
   ERROR_CODES,
   todaySP,
   type Cobranca,
@@ -12,6 +13,7 @@ import { fromIsoDate, periodRange, toIsoDate } from "../../lib/dates";
 import { AppError } from "../../lib/errors";
 import { escapeLike } from "../../lib/like";
 import { pageArgs, pageMeta } from "../../lib/pagination";
+import { numerosOsPorTrecho } from "../../lib/os-codigo";
 import { setPagamentoStatus } from "../ordens-servico/itens";
 import { statusDe } from "../ordens-servico/service";
 
@@ -38,6 +40,7 @@ function toCobranca(p: Row, hoje: string): Cobranca {
   return {
     pagamentoId: p.id,
     osNumero: os.numero,
+    osCodigo: osCodigo(os.numero, toIsoDate(os.data)),
     nf: os.nf,
     nfs: os.nfs,
     placa: os.veiculo?.placa ?? os.placa,
@@ -63,13 +66,6 @@ function statusWhere(status: "PENDENTE" | "PAGO" | "VENCIDO", hoje: Date): Prism
   return { status: "PENDENTE", OR: [{ vencimento: null }, { vencimento: { gte: hoje } }] };
 }
 
-/** Números de OS de serviço cujo texto contém `trecho` (o Prisma não faz contains em inteiro). */
-async function numerosContendo(prisma: PrismaClient, trecho: string): Promise<number[]> {
-  const rows = await prisma.$queryRaw<{ numero: number }[]>(Prisma.sql`
-    SELECT "numero" FROM "ordem_servico" WHERE "tipo" = 'SERVICO' AND "numero"::text LIKE ${`%${trecho}%`}`);
-  return rows.map((r) => r.numero);
-}
-
 function filtros(q: ListQuery, numerosOs?: number[]): Prisma.OsPagamentoWhereInput[] {
   const and: Prisma.OsPagamentoWhereInput[] = [base(q.tipo)];
   const os: Prisma.OrdemServicoWhereInput[] = [];
@@ -91,8 +87,8 @@ function filtros(q: ListQuery, numerosOs?: number[]): Prisma.OsPagamentoWhereInp
 export async function listCobrancas(prisma: PrismaClient, q: ListQuery): Promise<CobrancaListResponse> {
   const hoje = todaySP();
   const hojeDate = fromIsoDate(hoje);
-  // `os` só tem dígitos (validado no schema), então não há curinga a escapar
-  const semStatus = filtros(q, q.os ? await numerosContendo(prisma, q.os) : undefined);
+  // `os` só tem dígitos e hífen (validado no schema), então não há curinga a escapar
+  const semStatus = filtros(q, q.os ? await numerosOsPorTrecho(prisma, q.os, { tipo: "SERVICO" }) : undefined);
   const where: Prisma.OsPagamentoWhereInput = { AND: q.status ? [...semStatus, statusWhere(q.status, hojeDate)] : semStatus };
   const soma = (s: "PENDENTE" | "PAGO" | "VENCIDO") =>
     prisma.osPagamento.aggregate({ where: { AND: [...semStatus, statusWhere(s, hojeDate)] }, _sum: { valor: true } });

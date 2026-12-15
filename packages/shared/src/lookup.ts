@@ -71,6 +71,6 @@ export const veiculoLookupResponseSchema = z.object({
 
 export const osLookupResponseSchema = z.object({
   data: z.array(
-    z.object({ numero: z.number().int(), data: z.string(), tipo: z.enum(["SERVICO", "ORCAMENTO"]), placa: z.string().nullable(), modelo: z.string().nullable() }),
+    z.object({ numero: z.number().int(), codigo: z.string(), data: z.string(), tipo: z.enum(["SERVICO", "ORCAMENTO"]), placa: z.string().nullable(), modelo: z.string().nullable() }),
   ),
 });

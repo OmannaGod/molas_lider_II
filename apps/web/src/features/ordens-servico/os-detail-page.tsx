@@ -13,6 +13,7 @@ import { DocumentosDialog } from '@/features/documentos/documentos-dialog'
 import { HttpError, getErrorMessage } from '@/lib/api'
 import { formatIsoDateBR } from '@/lib/date'
 import { formatDocumento, formatPlaca } from '@/lib/masks'
+import { toCents } from '@/lib/number'
 import { ItemDialog } from './item-dialog'
 import { osDetailQuery, useOsDetailMutations } from './os-api'
 import { OsDescontoSection } from './os-desconto-section'
@@ -178,7 +179,7 @@ function OsDetailBody({ os }: { os: OsDetail }) {
       toast.error(getErrorMessage(err))
     }
   }
-  const saldo = Math.max(0, os.totalComDesconto - os.pagamentos.reduce((s, p) => s + p.valor, 0))
+  const saldo = Math.max(0, toCents(os.totalComDesconto) - os.pagamentos.reduce((s, p) => s + toCents(p.valor), 0)) / 100
   const nomeItem = (k: Kind) => (k === 'servico' ? 'Serviço' : 'Material')
 
   return (

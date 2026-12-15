@@ -10,6 +10,7 @@ import { Select, TextInput } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { usePermission } from '@/features/auth/use-permission'
 import { MESES, STATUS_PAGAMENTO_LABEL, brl } from '@/features/ordens-servico/os-format'
+import { hojeSP } from '@/features/ordens-servico/os-search'
 import { StatusPagamentoBadge } from '@/features/ordens-servico/os-ui'
 import { useClampPage } from '@/hooks/use-clamp-page'
 import { getErrorMessage } from '@/lib/api'
@@ -21,6 +22,8 @@ import { cobrancasListQuery, useCobrancaMutations } from './cobrancas-api'
 import { cobrancasPrintHtml } from './cobrancas-print'
 
 const PAGE_SIZE = 20
+/** 100 por página: até 10.000 parcelas por impressão. */
+const MAX_PRINT_PAGES = 100
 
 const TABS: { value: TipoCobranca; label: string }[] = [
   { value: 'BOLETO', label: 'Boletos' },
@@ -52,7 +55,8 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
   const { page = 1, tipo = 'BOLETO', os, nf, nfs, cliente, placa, status, ano, mes } = search
   const queryClient = useQueryClient()
   const canEdit = usePermission(PERMISSIONS.COBRANCAS_EDITAR)
-  const [hoje] = useState(() => new Date())
+  const canVerOs = usePermission(PERMISSIONS.ORDENS_SERVICO_VER)
+  const [hoje] = useState(() => hojeSP())
   const [chartOpen, setChartOpen] = useState(false)
   const filtros = { tipo, os, nf, nfs, cliente, placa, status, ano, mes: ano ? mes : undefined }
   const list = useQuery(cobrancasListQuery({ ...filtros, page, pageSize: PAGE_SIZE }))
@@ -100,9 +104,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
         accessorKey: 'osNumero',
         header: 'Nº OS',
         cell: ({ row }) => (
-          <Link to="/ordens-servico/$numero" params={{ numero: row.original.osNumero }} className="font-semibold hover:underline">
-            #{row.original.osNumero}
-          </Link>
+          <OsLink numero={row.original.osNumero} canVerOs={canVerOs} className="font-semibold hover:underline" />
         ),
       },
       { id: 'cliente', header: 'Cliente', cell: ({ row }) => <span className="block max-w-40 truncate">{row.original.cliente.nome}</span> },
@@ -117,7 +119,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
       { accessorKey: 'status', header: 'Status', cell: ({ row }) => <StatusPagamentoBadge status={row.original.status} /> },
       ...(canEdit ? [{ id: 'acao', header: () => <span className="sr-only">Ação</span>, meta: { className: 'text-right' }, cell: ({ row }) => statusButton(row.original) } satisfies ColumnDef<Cobranca>] : []),
     ],
-    [canEdit, statusButton],
+    [canEdit, canVerOs, statusButton],
   )
 
   const chip = (key: keyof CobrancaSearch, label: string, value: string | number | undefined) =>
@@ -141,12 +143,15 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
       return
     }
     try {
+      // Todas as páginas do filtro (100 por vez), até MAX_PRINT_PAGES; acima disso avisa que cortou.
       const rows: Cobranca[] = []
-      for (let p = 1; p <= 20; p++) {
+      let totalPages = 1
+      for (let p = 1; p <= Math.min(totalPages, MAX_PRINT_PAGES); p++) {
         const res = await queryClient.fetchQuery(cobrancasListQuery({ ...filtros, page: p, pageSize: 100 } satisfies ListCobrancasQuery))
         rows.push(...res.data)
-        if (p >= res.meta.totalPages) break
+        totalPages = res.meta.totalPages
       }
+      if (totalPages > MAX_PRINT_PAGES) toast.warning(`A impressão mostra as primeiras ${rows.length} parcelas. Use os filtros para imprimir o restante.`)
       win.document.open()
       win.document.write(cobrancasPrintHtml(rows, tipo, chips.map((c) => c.label).join(' · '), new Date()))
       win.document.close()
@@ -157,18 +162,20 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
   }
 
   const resumo = list.data?.resumo
-  const anoOptions = Array.from({ length: 6 }, (_, i) => String(hoje.getFullYear() + 2 - i)).map((v) => ({ value: v, label: v }))
+  const anoOptions = Array.from({ length: 6 }, (_, i) => String(hoje.ano + 2 - i)).map((v) => ({ value: v, label: v }))
 
   return (
     <PageLayout
       content="fill"
       header={
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/ordens-servico" aria-label="Voltar para ordens de serviço">
-              <ArrowLeft aria-hidden="true" />
-            </Link>
-          </Button>
+          {canVerOs && (
+            <Button variant="ghost" size="icon" asChild>
+              <Link to="/ordens-servico" aria-label="Voltar para ordens de serviço">
+                <ArrowLeft aria-hidden="true" />
+              </Link>
+            </Button>
+          )}
           <div className="min-w-0 flex-1">
             <PageHeader
               title="Controle de Cobranças"
@@ -247,9 +254,7 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
           <div className="grid gap-2">
             <div className="flex items-start justify-between gap-2">
               <div className="grid min-w-0">
-                <Link to="/ordens-servico/$numero" params={{ numero: c.osNumero }} className="font-semibold">
-                  #{c.osNumero}
-                </Link>
+                <OsLink numero={c.osNumero} canVerOs={canVerOs} className="font-semibold" />
                 <span className="text-muted-foreground truncate text-sm">{c.cliente.nome}</span>
               </div>
               <StatusPagamentoBadge status={c.status} />
@@ -266,7 +271,17 @@ export function CobrancasPage({ search, onSearchChange }: CobrancasPageProps) {
         )}
         emptyText={tipo === 'BOLETO' ? 'Nenhum boleto encontrado.' : 'Nenhum PIX encontrado.'}
       />
-      {chartOpen && <CobrancaChartDialog open onOpenChange={setChartOpen} tipo={tipo} anoInicial={ano ?? hoje.getFullYear()} />}
+      {chartOpen && <CobrancaChartDialog open onOpenChange={setChartOpen} tipo={tipo} anoInicial={ano ?? hoje.ano} />}
     </PageLayout>
+  )
+}
+
+/** Nº da OS: link para o detalhe só com ordens_servico.ver. */
+function OsLink({ numero, canVerOs, className }: { numero: number; canVerOs: boolean; className?: string }) {
+  if (!canVerOs) return <span className={className}>#{numero}</span>
+  return (
+    <Link to="/ordens-servico/$numero" params={{ numero }} className={className}>
+      #{numero}
+    </Link>
   )
 }

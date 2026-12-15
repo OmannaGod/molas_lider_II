@@ -30,7 +30,7 @@ import { osListQuery, useOsMutations } from './os-api'
 import { OsChartDialog } from './os-chart-dialog'
 import { MESES, brl, osTitulo } from './os-format'
 import { OsFormDialog } from './os-form-dialog'
-import { type OsSearch, periodo } from './os-search'
+import { type OsSearch, hojeSP, periodo } from './os-search'
 import { TiposPagamentoCell } from './os-ui'
 
 const PAGE_SIZE = 15
@@ -61,11 +61,12 @@ interface OsListPageProps {
 export function OsListPage({ search, onSearchChange }: OsListPageProps) {
   const navigate = useNavigate()
   const { page = 1, tipo = 'SERVICO', placa, clienteId, clienteNome } = search
-  const [hoje] = useState(() => new Date())
+  const [hoje] = useState(() => hojeSP())
   const per = periodo(search, hoje)
   const canCreate = usePermission(PERMISSIONS.ORDENS_SERVICO_CRIAR)
   const canEdit = usePermission(PERMISSIONS.ORDENS_SERVICO_EDITAR)
   const canDelete = usePermission(PERMISSIONS.ORDENS_SERVICO_EXCLUIR)
+  const canCobrancas = usePermission(PERMISSIONS.COBRANCAS_VER)
   const [dialog, setDialog] = useState<DialogState>(null)
   const pickedCliente = useRef<string | undefined>(clienteNome)
   const close = (open: boolean) => !open && setDialog(null)
@@ -160,7 +161,7 @@ export function OsListPage({ search, onSearchChange }: OsListPageProps) {
     clienteId ? { key: 'cliente', label: `Cliente: ${clienteNome ?? '…'}`, onRemove: () => onSearchChange({ clienteId: undefined, clienteNome: undefined, page: undefined }) } : null,
   ].filter((c) => c !== null)
 
-  const anoOptions = Array.from({ length: 6 }, (_, i) => String(hoje.getFullYear() - 2 + i)).map((v) => ({ value: v, label: v }))
+  const anoOptions = Array.from({ length: 6 }, (_, i) => String(hoje.ano - 2 + i)).map((v) => ({ value: v, label: v }))
   const resumo = list.data?.resumo
   const periodoLabel = per.data ? formatIsoDateBR(per.data) : `${per.mes ? `${MESES[per.mes - 1]} de ` : ''}${per.ano}`
 
@@ -176,24 +177,26 @@ export function OsListPage({ search, onSearchChange }: OsListPageProps) {
                 <BarChart3 aria-hidden="true" />
                 <span className="max-sm:sr-only">Gráfico</span>
               </Button>
-              <Button type="button" variant="outline" asChild>
-                <Link to="/cobrancas">
-                  <Receipt aria-hidden="true" />
-                  <span className="max-sm:sr-only">Cobranças</span>
-                </Link>
-              </Button>
+              {canCobrancas && (
+                <Button type="button" variant="outline" asChild>
+                  <Link to="/cobrancas">
+                    <Receipt aria-hidden="true" />
+                    <span className="max-sm:sr-only">Cobranças</span>
+                  </Link>
+                </Button>
+              )}
               <FilterSheet<FilterDraft>
                 values={{
-                  ano: String(per.ano ?? hoje.getFullYear()),
+                  ano: String(per.ano ?? hoje.ano),
                   mes: per.mes ? String(per.mes) : '',
                   data: per.data ? fromIsoDate(per.data) : null,
                   placa: placa ?? '',
                   clienteId: clienteId ?? '',
                 }}
-                emptyValues={{ ano: String(hoje.getFullYear()), mes: String(hoje.getMonth() + 1), data: null, placa: '', clienteId: '' }}
+                emptyValues={{ ano: String(hoje.ano), mes: String(hoje.mes), data: null, placa: '', clienteId: '' }}
                 activeCount={chips.length}
                 onApply={(v) => {
-                  const atual = v.ano === String(hoje.getFullYear()) && v.mes === String(hoje.getMonth() + 1)
+                  const atual = v.ano === String(hoje.ano) && v.mes === String(hoje.mes)
                   onSearchChange({
                     data: v.data ? toIsoDate(v.data) : undefined,
                     ano: v.data || atual ? undefined : Number(v.ano),
@@ -288,7 +291,7 @@ export function OsListPage({ search, onSearchChange }: OsListPageProps) {
           void abrir(os.numero)
         }}
       />
-      {dialog?.type === 'chart' && <OsChartDialog open onOpenChange={close} anoInicial={per.ano ?? hoje.getFullYear()} />}
+      {dialog?.type === 'chart' && <OsChartDialog open onOpenChange={close} anoInicial={per.ano ?? hoje.ano} />}
       <ConfirmDialog
         open={dialog?.type === 'delete'}
         onOpenChange={close}

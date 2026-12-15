@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { FormDialog } from '@/components/data'
 import { CheckboxField, CurrencyInput, TextInput } from '@/components/form'
+import { parseDecimalBR } from '@/lib/number'
 import { fromDecimal, toDecimal } from './os-format'
 
 export interface ItemInput {
@@ -18,7 +19,7 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, 'Obrigatório')
-    .refine((v) => /^\d+([.,]\d{1,3})?$/.test(v) && Number(v.replace(',', '.')) > 0, 'Quantidade maior que zero, até 3 casas'),
+    .refine((v) => /^\d+([.,]\d{1,3})?$/.test(v) && parseDecimalBR(v) > 0, 'Quantidade maior que zero, até 3 casas'),
   descricao: z.string().trim().min(1, 'Obrigatório').max(500, 'Máximo de 500 caracteres'),
   valorUnitario: z.string().refine((v) => fromDecimal(v) > 0, 'Obrigatório'),
   solda: z.boolean(),
@@ -61,7 +62,7 @@ function ItemForm({ open, onOpenChange, kind, item, onSubmit }: ItemDialogProps)
       form={form}
       onSubmit={(v) =>
         onSubmit({
-          quantidade: Number(v.quantidade.replace(',', '.')),
+          quantidade: parseDecimalBR(v.quantidade),
           descricao: v.descricao.trim(),
           valorUnitario: fromDecimal(v.valorUnitario),
           ...(kind === 'servico' ? { solda: v.solda } : {}),

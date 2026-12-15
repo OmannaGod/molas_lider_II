@@ -94,6 +94,34 @@ describe('OsDetailPage', () => {
     expect(patch).toHaveBeenCalledWith('/api/ordens-servico/12/pagamentos/p1', { status: 'PENDENTE' })
   })
 
+  it('desconto %: ponto ou vírgula decimal; prévia meio-para-cima como a API', async () => {
+    const os = osDetail({ desconto: 0, descontoTipo: null, totalGeral: 1.15 })
+    const { user } = setup(ALL, os)
+    const put = vi.spyOn(api, 'put').mockResolvedValue({ data: os })
+    const sec = await screen.findByRole('region', { name: 'Desconto' })
+    await user.type(within(sec).getByLabelText('Desconto em %'), '50')
+    expect(sec).toHaveTextContent('= R$ 0,58')
+    await user.clear(within(sec).getByLabelText('Desconto em %'))
+    await user.type(within(sec).getByLabelText('Desconto em %'), '2.5')
+    await user.click(within(sec).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/api/ordens-servico/12/desconto', { tipo: 'PERCENTUAL', valor: 2.5 }))
+    await user.clear(within(sec).getByLabelText('Desconto em %'))
+    await user.type(within(sec).getByLabelText('Desconto em %'), '12,345')
+    await user.click(within(sec).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(put).toHaveBeenLastCalledWith('/api/ordens-servico/12/desconto', { tipo: 'PERCENTUAL', valor: 12.345 }))
+  })
+
+  it('desconto R$: máscara de moeda (dígitos são centavos)', async () => {
+    const { user } = setup(ALL, osDetail({ desconto: 0, descontoTipo: null }))
+    const put = vi.spyOn(api, 'put').mockResolvedValue({ data: osDetail() })
+    const sec = await screen.findByRole('region', { name: 'Desconto' })
+    await user.click(within(sec).getByRole('radio', { name: 'R$' }))
+    await user.type(within(sec).getByLabelText('Desconto em R$'), '5000')
+    expect(within(sec).getByLabelText('Desconto em R$')).toHaveValue('50,00')
+    await user.click(within(sec).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/api/ordens-servico/12/desconto', { tipo: 'VALOR', valor: 50 }))
+  })
+
   it('só visualização: sem botões de edição', async () => {
     setup(['ordens_servico.ver'])
     await screen.findByRole('region', { name: 'Dados da OS' })

@@ -10,7 +10,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
-import { clientesListQuery } from './clientes-api'
+import { clientesLookupQuery } from '@/features/lookup/lookup-api'
 
 /** O mínimo do cliente para mostrar no combobox. */
 export interface ClienteRef {
@@ -34,7 +34,7 @@ export function ClienteSelect<T extends FieldValues>({ initial, placeholder = 'B
   const [text, setText] = useState('')
   const [picked, setPicked] = useState<ClienteRef | null>(initial ?? null)
   const search = useDebouncedValue(text.trim(), 300)
-  const list = useQuery({ ...clientesListQuery({ search: search || undefined, pageSize: 20, page: 1 }), enabled: open })
+  const list = useQuery({ ...clientesLookupQuery(search), enabled: open })
 
   return (
     <FormField
@@ -80,7 +80,7 @@ export function ClienteSelect<T extends FieldValues>({ initial, placeholder = 'B
                       <CommandEmpty>{list.isError ? 'Não foi possível buscar.' : 'Nenhum cliente encontrado.'}</CommandEmpty>
                     )}
                     <CommandGroup>
-                      {list.data?.data.map((s) => (
+                      {list.data?.map((s) => (
                         <CommandItem key={s.id} value={s.id} onSelect={() => select(s)} aria-selected={s.id === value}>
                           <Check className={cn('size-4 shrink-0', s.id === value ? 'opacity-100' : 'opacity-0')} aria-hidden="true" />
                           <span className="grid min-w-0">

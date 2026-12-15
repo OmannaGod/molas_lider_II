@@ -11,7 +11,6 @@ import {
   osDetailSchema,
   osGraficoMensalSchema,
   osListResponseSchema,
-  veiculoListResponseSchema,
 } from '@molas/shared'
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -54,13 +53,6 @@ export const colaboradoresAtivosQuery = () =>
     queryKey: ['colaboradores', 'ativos'] as const,
     queryFn: async () => colaboradorOptionsResponseSchema.parse((await api.get('/api/colaboradores/ativos')).data).data,
     staleTime: 60_000,
-  })
-
-/** Veículos do cliente escolhido na OS. */
-export const veiculosDoClienteQuery = (clienteId: string) =>
-  queryOptions({
-    queryKey: ['clientes', 'veiculos', clienteId] as const,
-    queryFn: async () => veiculoListResponseSchema.parse((await api.get(`/api/clientes/${clienteId}/veiculos`)).data).data,
   })
 
 /** Criar, editar cabeçalho e excluir OS (lista). */

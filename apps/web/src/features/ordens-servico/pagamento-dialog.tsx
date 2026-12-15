@@ -7,6 +7,7 @@ import { FormDialog } from '@/components/data'
 import { CurrencyInput, DateInput, TextInput } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { toIsoDate } from '@/lib/date'
+import { parseDecimalBR } from '@/lib/number'
 import { cn } from '@/lib/utils'
 import { TIPO_PAGAMENTO_LABEL, brl, fromDecimal } from './os-format'
 
@@ -28,8 +29,8 @@ const schema = z
     if (parcelado && !intIn(1, MAX_PARCELAS)(v.parcelas)) ctx.addIssue({ code: 'custom', path: ['parcelas'], message: `De 1 a ${MAX_PARCELAS} parcelas` })
     if (v.tipo === 'CREDITO' && !intIn(1, 24)(v.parcelasCredito)) ctx.addIssue({ code: 'custom', path: ['parcelasCredito'], message: 'De 1 a 24 parcelas' })
     if (v.tipo === 'DEBITO' || v.tipo === 'CREDITO') {
-      const t = Number(v.taxa.replace(',', '.'))
-      if (v.taxa.trim() === '' || Number.isNaN(t) || t < 0 || t > 100) ctx.addIssue({ code: 'custom', path: ['taxa'], message: 'Informe a taxa percentual.' })
+      const t = parseDecimalBR(v.taxa)
+      if (Number.isNaN(t) || t < 0 || t > 100) ctx.addIssue({ code: 'custom', path: ['taxa'], message: 'Informe a taxa percentual.' })
     }
   })
 type Values = z.input<typeof schema>
@@ -58,7 +59,7 @@ function PagamentoForm({ open, onOpenChange, saldo, onSubmit }: PagamentoDialogP
   const comTaxa = tipo === 'DEBITO' || tipo === 'CREDITO'
   const n = intIn(1, MAX_PARCELAS)(parcelasTxt) ? Number(parcelasTxt) : 0
   const valor = fromDecimal(valorTxt)
-  const taxa = Number(taxaTxt.replace(',', '.'))
+  const taxa = parseDecimalBR(taxaTxt)
 
   const setTipo = (t: TipoPagamento) => {
     form.reset({ ...EMPTY, tipo: t, valor: form.getValues('valor'), taxa: t === 'DEBITO' || t === 'CREDITO' ? '0' : '' })
@@ -75,7 +76,7 @@ function PagamentoForm({ open, onOpenChange, saldo, onSubmit }: PagamentoDialogP
       const p = parcelasValores(valor, n)
       return n === 1 ? `1x ${brl(p[0]!)}` : `${n - 1}x ${brl(p[0]!)} + 1x ${brl(p[n - 1]!)}`
     }
-    if (comTaxa && !Number.isNaN(taxa) && taxaTxt.trim() !== '') return `Valor líquido (${String(taxa).replace('.', ',')}% de taxa): ${brl(valorLiquido(valor, taxa))}`
+    if (comTaxa && !Number.isNaN(taxa)) return `Valor líquido (${String(taxa).replace('.', ',')}% de taxa): ${brl(valorLiquido(valor, taxa))}`
     return null
   })()
 
@@ -93,7 +94,7 @@ function PagamentoForm({ open, onOpenChange, saldo, onSubmit }: PagamentoDialogP
           valor: fromDecimal(v.valor),
           ...(v.tipo === 'PIX' ? { parcelado: v.parcelado } : {}),
           ...(comParcelas ? { parcelas: Number(v.parcelas), vencimentos: v.vencimentos.map((d) => (d ? toIsoDate(d) : null)) } : {}),
-          ...(comTaxa ? { taxaPercentual: Number(v.taxa.replace(',', '.')) } : {}),
+          ...(comTaxa ? { taxaPercentual: parseDecimalBR(v.taxa) } : {}),
           ...(v.tipo === 'CREDITO' ? { parcelasCredito: Number(v.parcelasCredito) } : {}),
         })
       }

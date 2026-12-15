@@ -4,9 +4,12 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { FilterSelect, MOBILE_SHEET } from '@/components/data'
 import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { osGraficoQuery } from './os-api'
+import { hojeSP } from './os-search'
 import { MESES_CURTOS, abreviarBRL, brl } from './os-format'
 
 const totalConfig = {
@@ -28,7 +31,7 @@ interface OsChartDialogProps {
 
 /** Controle de OS por mês do ano (só serviço): total bruto x com desconto, mão de obra, materiais e solda. */
 export function OsChartDialog({ open, onOpenChange, anoInicial }: OsChartDialogProps) {
-  const [anoAtual] = useState(() => new Date().getFullYear())
+  const [anoAtual] = useState(() => hojeSP().ano)
   const [ano, setAno] = useState(anoInicial)
   const chart = useQuery({ ...osGraficoQuery(ano), enabled: open })
   const anos = Array.from({ length: 6 }, (_, i) => String(anoAtual + 3 - i)).map((y) => ({ value: y, label: y }))
@@ -46,7 +49,14 @@ export function OsChartDialog({ open, onOpenChange, anoInicial }: OsChartDialogP
           <FilterSelect label="Ano" allLabel={String(ano)} options={anos} value={String(ano)} onChange={(v) => v && setAno(Number(v))} className="w-24" />
         </DialogHeader>
         <div className="grid gap-6 max-md:px-4 max-md:pb-5">
-          {!chart.data ? (
+          {chart.isError ? (
+            <div role="alert" className="grid justify-items-center gap-3 py-16 text-center text-sm">
+              <p>{getErrorMessage(chart.error)}</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void chart.refetch()}>
+                Tentar de novo
+              </Button>
+            </div>
+          ) : !chart.data ? (
             <Skeleton className="h-64 w-full md:h-80" />
           ) : vazio ? (
             <p className="text-muted-foreground py-16 text-center text-sm">Nenhuma OS em {ano}.</p>

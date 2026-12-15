@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { OsDetail, TipoOs } from '@molas/shared'
+import { type OsDetail, type TipoOs, todaySP } from '@molas/shared'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -11,7 +11,8 @@ import { ClienteSelect } from '@/features/clientes/cliente-select'
 import { fromIsoDate, toIsoDate } from '@/lib/date'
 import { formatPlaca } from '@/lib/masks'
 import { cn } from '@/lib/utils'
-import { colaboradoresAtivosQuery, veiculosDoClienteQuery } from './os-api'
+import { veiculosLookupQuery } from '@/features/lookup/lookup-api'
+import { colaboradoresAtivosQuery } from './os-api'
 
 const PLACA = /^[A-Z]{3}\d[A-Z0-9]\d{2}$/
 
@@ -67,7 +68,7 @@ export function OsFormDialog(props: OsFormDialogProps) {
 function defaults(os?: OsDetail): Values {
   return {
     tipo: os?.tipo ?? 'SERVICO',
-    data: os ? fromIsoDate(os.data) : new Date(),
+    data: fromIsoDate(os ? os.data : todaySP()),
     clienteId: os?.cliente.id ?? '',
     funcionarioIds: os?.funcionarios.map((f) => f.id) ?? [],
     veiculoId: os?.veiculoId ?? '',
@@ -83,7 +84,7 @@ function OsForm({ open, onOpenChange, os, onSubmit }: OsFormDialogProps) {
   const form = useForm<Values, unknown, Output>({ resolver, defaultValues: defaults(os) })
   const [tipo, clienteId, veiculoId] = useWatch({ control: form.control, name: ['tipo', 'clienteId', 'veiculoId'] })
   const funcionarios = useQuery(colaboradoresAtivosQuery())
-  const veiculos = useQuery({ ...veiculosDoClienteQuery(clienteId), enabled: !!clienteId })
+  const veiculos = useQuery({ ...veiculosLookupQuery(clienteId), enabled: !!clienteId })
   const [clienteInicial] = useState(os?.cliente.id)
 
   // Funcionários inativos já gravados na OS continuam aparecendo na edição.
@@ -111,6 +112,7 @@ function OsForm({ open, onOpenChange, os, onSubmit }: OsFormDialogProps) {
     form.setValue('placa', '')
   }, [clienteId, clienteInicial, form])
 
+  const veiculoError = form.formState.errors.veiculoId?.message
   const setTipo = (t: TipoOs) => form.setValue('tipo', t, { shouldDirty: true })
 
   return (
@@ -195,6 +197,12 @@ function OsForm({ open, onOpenChange, os, onSubmit }: OsFormDialogProps) {
               placeholder="Nenhum (digitar manualmente)"
             />
           )
+        )}
+        {/* Erro da API no veículo quando o select não aparece (sem veículos cadastrados). */}
+        {veiculoOptions.length === 0 && veiculoError && (
+          <p role="alert" className="text-destructive text-sm">
+            {veiculoError}
+          </p>
         )}
         <div className="grid gap-5 sm:grid-cols-2">
           <TextInput<Values> name="modelo" label="Modelo" placeholder="Ex.: SCANIA R450" maxLength={60} format={(v) => v.toUpperCase()} disabled={!!veiculoId} />

@@ -1,5 +1,4 @@
-import { TIPOS_OS } from '@molas/shared'
-import { useQueries } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react'
 import { useState } from 'react'
 import type { FieldValues } from 'react-hook-form'
@@ -10,7 +9,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { formatIsoDateBR } from '@/lib/date'
 import { formatPlaca } from '@/lib/masks'
 import { cn } from '@/lib/utils'
-import { osListQuery } from './os-api'
+import { osLookupQuery } from '@/features/lookup/lookup-api'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 
 export interface OsSelectProps<T extends FieldValues> extends BaseFieldProps<T> {
   /** Só as OS (e orçamentos) deste cliente. */
@@ -22,13 +22,11 @@ export interface OsSelectProps<T extends FieldValues> extends BaseFieldProps<T> 
 export function OsSelect<T extends FieldValues>({ clienteId, placeholder = 'Nenhuma', ...fieldProps }: OsSelectProps<T>) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
-  const lists = useQueries({
-    queries: TIPOS_OS.map((tipo) => ({ ...osListQuery({ tipo, clienteId, page: 1, pageSize: 100 }), enabled: open })),
-  })
-  const loading = lists.some((l) => l.isFetching && !l.data)
-  const all = lists.flatMap((l) => l.data?.data ?? []).sort((a, b) => b.numero - a.numero)
-  const termo = text.trim().toUpperCase().replace('-', '')
-  const options = (termo ? all.filter((o) => String(o.numero).includes(termo) || o.placa?.includes(termo)) : all).slice(0, 20)
+  // Busca no servidor (número contém ou placa), sem limite de período.
+  const q = useDebouncedValue(text.trim().toUpperCase().replace('-', ''), 300)
+  const list = useQuery({ ...osLookupQuery(clienteId, q), enabled: open })
+  const loading = list.isFetching && !list.data
+  const options = list.data ?? []
 
   return (
     <FormField
@@ -59,7 +57,7 @@ export function OsSelect<T extends FieldValues>({ clienteId, placeholder = 'Nenh
                         <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Buscando...
                       </div>
                     ) : (
-                      <CommandEmpty>{lists.some((l) => l.isError) ? 'Não foi possível buscar.' : 'Nenhuma OS deste cliente.'}</CommandEmpty>
+                      <CommandEmpty>{list.isError ? 'Não foi possível buscar.' : q ? 'Nenhuma OS encontrada.' : 'Nenhuma OS deste cliente.'}</CommandEmpty>
                     )}
                     <CommandGroup>
                       {options.map((o) => (

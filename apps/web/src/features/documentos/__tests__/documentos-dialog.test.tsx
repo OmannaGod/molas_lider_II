@@ -1,4 +1,3 @@
-import type { AxiosRequestConfig } from 'axios'
 import type { Documento } from '@molas/shared'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -6,7 +5,6 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DocumentosDialog } from '@/features/documentos/documentos-dialog'
-import { osItem } from '@/features/ordens-servico/__tests__/fixtures'
 import { HttpError, api } from '@/lib/api'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn<(m: string) => void>(), error: vi.fn<(m: string) => void>() } }))
@@ -25,13 +23,12 @@ const doc = (over: Partial<Documento> = {}): Documento => ({
   ...over,
 })
 
-const RESUMO = { quantidade: 1, totalServicos: 0, totalMateriais: 0, totalGeral: 0, desconto: 0, totalComDesconto: 0 }
 const TIPOS = { data: [{ id: 't1', nome: 'CNH', documentosCount: 1 }, { id: 't2', nome: 'Atestados', documentosCount: 0 }] }
 
 function setup({ canEdit = true, canDelete = true, osNumero }: { canEdit?: boolean; canDelete?: boolean; osNumero?: number } = {}) {
-  const get = vi.spyOn(api, 'get').mockImplementation(async (url: string, config?: AxiosRequestConfig) => {
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url.endsWith('/doc-tipos')) return { data: TIPOS }
-    if (url === '/api/ordens-servico') return { data: { data: (config?.params as { tipo?: string } | undefined)?.tipo === 'SERVICO' ? [osItem({ numero: 7 })] : [], meta: { page: 1, pageSize: 100, total: 1, totalPages: 1 }, resumo: RESUMO } }
+    if (url === '/api/lookup/clientes/c1/ordens-servico') return { data: { data: [{ numero: 7, tipo: 'SERVICO', data: '2026-12-10', placa: 'ABC1D23', modelo: null }] } }
     return { data: { data: [doc()], meta: { page: 1, pageSize: 10, total: 1, totalPages: 1 }, porTipo: [] } }
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -111,6 +108,15 @@ describe('DocumentosDialog', () => {
     const body = post.mock.calls[0]![1] as FormData
     expect([...body.keys()]).toEqual(['tipoId', 'data', 'osNumero', 'files'])
     expect(body.get('osNumero')).toBe('7')
+  })
+
+  it('campo OS busca no servidor pelo número ou placa', async () => {
+    const { get, user } = setup()
+    await user.click(within(await screen.findByRole('list', { name: 'Tipos de documento' })).getByRole('button', { name: /^CNH/ }))
+    await user.click(await screen.findByRole('button', { name: 'Novo registro' }))
+    await user.click(screen.getByRole('combobox', { name: 'OS' }))
+    await user.type(await screen.findByPlaceholderText('Número da OS ou placa...'), '12')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/api/lookup/clientes/c1/ordens-servico', { params: { q: '12' } }))
   })
 
   it('aberto pela OS: lista só os documentos dela (dá para ver todos) e já vem com a OS no envio', async () => {

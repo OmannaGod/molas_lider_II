@@ -21,6 +21,7 @@ describe('osPrintHtml', () => {
     const html = osPrintHtml(osDetail({ tipo: 'ORCAMENTO', modelo: '<script>x</script>' }), '', hoje)
     expect(html).toContain('Orçamento #12')
     expect(html).toContain(OBS_ORCAMENTO)
+    expect(html).not.toMatch(/OBS:\s*OBS:/)
     expect(html).toContain('&lt;script&gt;x&lt;/script&gt;')
   })
 })

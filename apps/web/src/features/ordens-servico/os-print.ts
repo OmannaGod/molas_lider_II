@@ -49,7 +49,7 @@ export function osPrintHtml(os: OsDetail, origin: string, hoje: Date): string {
 
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${osTituloCurto(os)}</title><style>${STYLE}</style></head><body>
 <header>${EMPRESA.brasao ? `<img src="${esc(origin + EMPRESA.brasao)}" alt="${esc(EMPRESA.nome)}">` : ''}<div><h1>${titulo}</h1><p>Emitido em ${esc(hoje.toLocaleDateString('pt-BR'))}</p>${empresa}</div></header>
-${os.tipo === 'ORCAMENTO' ? `<div class="obs">OBS: ${esc(OBS_ORCAMENTO)}</div>` : ''}
+${os.tipo === 'ORCAMENTO' ? `<div class="obs">${esc(OBS_ORCAMENTO)}</div>` : ''}
 <h2>Dados da OS</h2><div class="grid">
 ${field('Nº OS', `#${os.numero}`)}${field('Data', formatIsoDateBR(os.data))}${field('Cliente', esc(os.cliente.nome))}${field('CPF/CNPJ', os.cliente.documento ? formatDocumento(os.cliente.documento) : '—')}
 ${field('Funcionários', os.funcionarios.length ? esc(os.funcionarios.map((f) => f.nomeCompleto).join(', ')) : '—', true)}

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OsListPage } from '@/features/ordens-servico/os-list-page'
 import type { OsSearch } from '@/features/ordens-servico/os-search'
-import { api } from '@/lib/api'
+import { HttpError, api } from '@/lib/api'
 import { ALL, osItem, renderInRouter } from './fixtures'
 
 const resumo = { quantidade: 2, totalServicos: 600, totalMateriais: 400, totalGeral: 1000, desconto: 50, totalComDesconto: 950 }
@@ -18,7 +18,8 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('OsListPage', () => {
   it('lista com totais, desconto, placa e formas de pagamento; mês atual por padrão', async () => {
-    const { get } = setup(ALL)
+    const { get } = setup([...ALL, 'cobrancas.ver'])
+    expect(await screen.findByRole('link', { name: 'Cobranças' })).toBeInTheDocument()
     const row = (await screen.findAllByText('#12'))[0]!.closest('tr')!
     expect(within(row).getByText('10/12/2026')).toBeInTheDocument()
     expect(within(row).getByText('Transportes Vale')).toBeInTheDocument()
@@ -34,6 +35,15 @@ describe('OsListPage', () => {
     expect(screen.getByLabelText('Resumo do filtro')).toHaveTextContent('2 registros')
     expect(screen.getByLabelText('Resumo do filtro')).toHaveTextContent('R$ 950,00')
     expect(screen.getByRole('button', { name: 'Nova OS' })).toBeInTheDocument()
+  })
+
+  it('gráfico com erro mostra a mensagem e tentar de novo', async () => {
+    const { get, user } = setup(ALL)
+    await screen.findAllByText('#12')
+    get.mockRejectedValue(new HttpError({ status: 500, code: 'INTERNAL', message: 'Falhou o gráfico' }))
+    await user.click(screen.getByRole('button', { name: 'Gráfico' }))
+    expect(await screen.findByText('Falhou o gráfico')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
   })
 
   it('3+ formas: mostra a primeira e +N', async () => {
@@ -70,6 +80,7 @@ describe('OsListPage', () => {
     const { user } = setup(['ordens_servico.ver'])
     const row = (await screen.findAllByText('#12'))[0]!.closest('tr')!
     expect(screen.queryByRole('button', { name: 'Nova OS' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Cobranças' })).not.toBeInTheDocument()
     await user.click(within(row).getByRole('button', { name: 'Ações de OS #12' }))
     expect(await screen.findByRole('menuitem', { name: 'Ver' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Excluir' })).not.toBeInTheDocument()

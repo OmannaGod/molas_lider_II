@@ -5,7 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { BarChart3, Eye, FileText, RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ChoiceTabs, CreateButton, DataPagination, DataTable, FilterSheet, PageHeader, PageLayout } from '@/components/data'
+import { COMPACT_ACTION, COMPACT_LABEL, ChoiceTabs, CreateButton, DataPagination, DataTable, FilterSheet, PageHeader, PageLayout } from '@/components/data'
 import { DateInput, Select, TextInput } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -234,17 +234,32 @@ export function OsListPage({ search, onSearchChange }: OsListPageProps) {
                 </TooltipTrigger>
                 <TooltipContent>Atualizar</TooltipContent>
               </Tooltip>
-              <Button type="button" variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800" onClick={() => setDialog({ type: 'chart' })}>
-                <BarChart3 aria-hidden="true" />
-                <span className="max-sm:sr-only">Gráfico</span>
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn('border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800', COMPACT_ACTION)}
+                    onClick={() => setDialog({ type: 'chart' })}
+                  >
+                    <BarChart3 aria-hidden="true" />
+                    <span className={COMPACT_LABEL}>Gráfico</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="xl:hidden">Gráfico</TooltipContent>
+              </Tooltip>
               {canCobrancas && (
-                <Button type="button" variant="outline" className="border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary" asChild>
-                  <Link to="/cobrancas">
-                    <FileText aria-hidden="true" />
-                    <span className="max-sm:sr-only">Cobranças</span>
-                  </Link>
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button type="button" variant="outline" className={cn('border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary', COMPACT_ACTION)} asChild>
+                      <Link to="/cobrancas">
+                        <FileText aria-hidden="true" />
+                        <span className={COMPACT_LABEL}>Cobranças</span>
+                      </Link>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="xl:hidden">Cobranças</TooltipContent>
+                </Tooltip>
               )}
               <FilterSheet<FilterDraft>
                 triggerLabel="Filtrar"

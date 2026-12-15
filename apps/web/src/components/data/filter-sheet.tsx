@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
+import { COMPACT_ACTION, COMPACT_LABEL } from './page-header'
 
 interface FilterSheetProps<T extends FieldValues> {
   /** Filtros aplicados (da URL), no formato do formulário. Viram o rascunho ao abrir. */
@@ -54,9 +56,9 @@ export function FilterSheet<T extends FieldValues>({
       <Tooltip>
         <TooltipTrigger asChild>
           <SheetTrigger asChild>
-            <Button type="button" variant="outline" size={triggerLabel ? 'default' : 'icon'} aria-label={triggerLabel ? undefined : 'Filtros'} className="relative shrink-0">
+            <Button type="button" variant="outline" size={triggerLabel ? 'default' : 'icon'} aria-label={triggerLabel ? undefined : 'Filtros'} className={cn('relative shrink-0', triggerLabel && COMPACT_ACTION)}>
               <Funnel aria-hidden="true" />
-              {triggerLabel && <span className="max-sm:sr-only">{triggerLabel}</span>}
+              {triggerLabel && <span className={COMPACT_LABEL}>{triggerLabel}</span>}
               {activeCount > 0 && (
                 <span className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums">
                   {activeCount}
@@ -65,7 +67,7 @@ export function FilterSheet<T extends FieldValues>({
             </Button>
           </SheetTrigger>
         </TooltipTrigger>
-        <TooltipContent>Filtros</TooltipContent>
+        <TooltipContent className={cn(triggerLabel && 'xl:hidden')}>{triggerLabel ?? 'Filtros'}</TooltipContent>
       </Tooltip>
       <SheetContent
         side="right"

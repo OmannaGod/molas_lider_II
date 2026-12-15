@@ -48,7 +48,7 @@ export function OsDetailPage({ numero }: { numero: number }) {
               <ArrowLeft aria-hidden="true" />
             </Link>
           </Button>
-          {EMPRESA.brasao && <img src={EMPRESA.brasao} alt={EMPRESA.nome} className="size-12 shrink-0 rounded-md object-contain" />}
+          {EMPRESA.brasao && <img src={EMPRESA.brasao} alt={EMPRESA.nome} className="h-12 w-24 shrink-0 object-contain" />}
           <div className="min-w-0 flex-1">
             <p className="mb-0.5 text-xs font-semibold tracking-widest text-neutral-400 uppercase">Ordens de Serviço · Detalhes</p>
             <div className="flex items-center gap-2 max-md:flex-wrap">

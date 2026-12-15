@@ -50,7 +50,7 @@ describe("colaborador", () => {
 describe("documentos", () => {
   it("campos do upload: data padrão hoje (SP), observação ≤ 500", () => {
     const f = documentoFieldsSchema.parse({ tipoId: "t1", observacao: " " });
-    expect(f).toEqual({ tipoId: "t1", data: todaySP(), observacao: null });
+    expect(f).toEqual({ tipoId: "t1", data: todaySP(), observacao: null, osNumero: null });
     expect(paths(documentoFieldsSchema.safeParse({ observacao: "x".repeat(501), data: "2026-02-30" }))).toEqual(["data", "observacao", "tipoId"]);
   });
   it("PATCH parcial; tipo com nome ≤ 80; lista 10 por página e mês exige ano", () => {

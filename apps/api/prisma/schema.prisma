@@ -189,6 +189,7 @@ model Cliente {
   updatedAt           DateTime          @updatedAt
   veiculos            Veiculo[]
   documentos          Documento[]
+  ordens              OrdemServico[]
 
   @@index([nome])
   @@index([tipo, nome])
@@ -210,6 +211,7 @@ model Veiculo {
   placa     String   @unique @db.VarChar(7)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  ordens    OrdemServico[]
 
   @@index([clienteId, modelo])
   @@index([placa(ops: raw("gin_trgm_ops"))], type: Gin, map: "veiculo_placa_trgm_idx")
@@ -235,6 +237,7 @@ model Colaborador {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
   documentos     Documento[]
+  ordens         OsFuncionario[]
 
   @@index([ativo, nomeCompleto])
   @@index([nomeCompleto(ops: raw("gin_trgm_ops"))], type: Gin, map: "colaborador_nome_trgm_idx")
@@ -273,6 +276,9 @@ model Documento {
   cliente       Cliente?     @relation(fields: [clienteId], references: [id], onDelete: Cascade)
   tipoId        String
   tipo          DocTipo      @relation(fields: [tipoId], references: [id], onDelete: Restrict)
+  /// só documentos de cliente: OS do mesmo cliente (conferido na API)
+  osNumero      Int?
+  ordemServico  OrdemServico? @relation(fields: [osNumero], references: [numero], onDelete: SetNull)
   data          DateTime     @db.Date
   observacao    String?      @db.VarChar(500)
   fileName      String       @db.VarChar(255)
@@ -287,6 +293,7 @@ model Documento {
   @@index([colaboradorId, data(sort: Desc)])
   @@index([clienteId, data(sort: Desc)])
   @@index([tipoId])
+  @@index([osNumero])
   @@map("documento")
 }
 
@@ -315,4 +322,149 @@ model Fornecedor {
   @@index([cnpj(ops: raw("gin_trgm_ops"))], type: Gin, map: "fornecedor_cnpj_trgm_idx")
   @@index([cidade(ops: raw("gin_trgm_ops"))], type: Gin, map: "fornecedor_cidade_trgm_idx")
   @@map("fornecedor")
+}
+
+// ---------- Ordens de serviço ----------
+
+enum TipoOs {
+  SERVICO
+  ORCAMENTO
+}
+
+enum TipoDesconto {
+  PERCENTUAL
+  VALOR
+}
+
+enum TipoPagamento {
+  PIX
+  BOLETO
+  DEBITO
+  CREDITO
+  DINHEIRO
+}
+
+/// Gravado só PENDENTE/PAGO; VENCIDO é calculado (pendente com vencimento < hoje em São Paulo).
+enum StatusPagamento {
+  PENDENTE
+  PAGO
+}
+
+enum StatusPendencia {
+  PENDENTE
+  REALIZADO
+}
+
+/// OS ou orçamento. Totais gravados (recalculados pela API na mesma transação de cada mudança de item).
+model OrdemServico {
+  numero         Int             @id @default(autoincrement())
+  tipo           TipoOs          @default(SERVICO)
+  data           DateTime        @db.Date
+  clienteId      String
+  cliente        Cliente         @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  /// veículo cadastrado OU modelo/placa digitados
+  veiculoId      String?
+  veiculo        Veiculo?        @relation(fields: [veiculoId], references: [id], onDelete: Restrict)
+  modelo         String?         @db.VarChar(60)
+  placa          String?         @db.VarChar(7)
+  nf             String?         @db.VarChar(30)
+  nfs            String?         @db.VarChar(30)
+  vencimento     DateTime?       @db.Date
+  descontoTipo   TipoDesconto?
+  /// sempre o R$ final do desconto (o percentual não é guardado)
+  descontoValor  Decimal         @default(0) @db.Decimal(12, 2)
+  totalServicos  Decimal         @default(0) @db.Decimal(12, 2)
+  totalMateriais Decimal         @default(0) @db.Decimal(12, 2)
+  totalSolda     Decimal         @default(0) @db.Decimal(12, 2)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  funcionarios   OsFuncionario[]
+  servicos       OsServico[]
+  materiais      OsMaterial[]
+  pagamentos     OsPagamento[]
+  pendencias     OsPendencia[]
+  documentos     Documento[]
+
+  @@index([tipo, data(sort: Desc), numero(sort: Desc)])
+  @@index([clienteId])
+  @@index([veiculoId])
+  @@index([placa(ops: raw("gin_trgm_ops"))], type: Gin, map: "ordem_servico_placa_trgm_idx")
+  @@map("ordem_servico")
+}
+
+model OsFuncionario {
+  osNumero      Int
+  ordemServico  OrdemServico @relation(fields: [osNumero], references: [numero], onDelete: Cascade)
+  colaboradorId String
+  colaborador   Colaborador  @relation(fields: [colaboradorId], references: [id], onDelete: Restrict)
+
+  @@id([osNumero, colaboradorId])
+  @@index([colaboradorId])
+  @@map("os_funcionario")
+}
+
+model OsServico {
+  id            String       @id @default(cuid())
+  osNumero      Int
+  ordemServico  OrdemServico @relation(fields: [osNumero], references: [numero], onDelete: Cascade)
+  quantidade    Decimal      @db.Decimal(10, 3)
+  descricao     String       @db.VarChar(500)
+  valorUnitario Decimal      @db.Decimal(12, 2)
+  /// quantidade × valor unitário, arredondado em centavos
+  valorTotal    Decimal      @db.Decimal(12, 2)
+  solda         Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+
+  @@index([osNumero])
+  @@map("os_servico")
+}
+
+model OsMaterial {
+  id            String       @id @default(cuid())
+  osNumero      Int
+  ordemServico  OrdemServico @relation(fields: [osNumero], references: [numero], onDelete: Cascade)
+  quantidade    Decimal      @db.Decimal(10, 3)
+  descricao     String       @db.VarChar(500)
+  valorUnitario Decimal      @db.Decimal(12, 2)
+  valorTotal    Decimal      @db.Decimal(12, 2)
+  createdAt     DateTime     @default(now())
+
+  @@index([osNumero])
+  @@map("os_material")
+}
+
+model OsPagamento {
+  id             String          @id @default(cuid())
+  osNumero       Int
+  ordemServico   OrdemServico    @relation(fields: [osNumero], references: [numero], onDelete: Cascade)
+  tipo           TipoPagamento
+  /// pix à vista e dinheiro (quitados no ato; fora das cobranças)
+  aVista         Boolean         @default(false)
+  parcelaNumero  Int             @default(1) @db.SmallInt
+  parcelaTotal   Int             @default(1) @db.SmallInt
+  vencimento     DateTime?       @db.Date
+  taxaPercentual Decimal?        @db.Decimal(5, 2)
+  valor          Decimal         @db.Decimal(12, 2)
+  valorLiquido   Decimal         @db.Decimal(12, 2)
+  status         StatusPagamento @default(PENDENTE)
+  pagoEm         DateTime?       @db.Date
+  createdAt      DateTime        @default(now())
+
+  @@index([osNumero])
+  /// cobranças: aba (tipo) + vencimento
+  @@index([tipo, aVista, vencimento])
+  @@map("os_pagamento")
+}
+
+model OsPendencia {
+  id           String          @id @default(cuid())
+  osNumero     Int
+  ordemServico OrdemServico    @relation(fields: [osNumero], references: [numero], onDelete: Cascade)
+  descricao    String          @db.VarChar(500)
+  dataRetorno  DateTime        @db.Date
+  status       StatusPendencia @default(PENDENTE)
+  createdAt    DateTime        @default(now())
+
+  @@index([osNumero])
+  @@map("os_pendencia")
 }

@@ -95,10 +95,20 @@ export async function updateCliente(prisma: PrismaClient, id: string, patch: Upd
   return getCliente(prisma, id);
 }
 
-/** Exclusão física; veículos vão junto (cascade). Com OS vinculada: 409 CLIENTE_HAS_OS (parte 3). */
+const hasOs = () => new AppError(409, ERROR_CODES.CLIENTE_HAS_OS, "Cliente tem ordens de serviço; não pode ser excluído");
+const isFkViolation = (e: unknown) => (e as { code?: string })?.code === "P2003";
+
+/** Exclusão física; veículos e documentos vão junto (cascade). Com OS: 409 CLIENTE_HAS_OS. */
 export async function deleteCliente(prisma: PrismaClient, id: string): Promise<void> {
-  const { count } = await prisma.cliente.deleteMany({ where: { id } });
-  if (count === 0) throw clienteNotFound();
+  if (await prisma.ordemServico.findFirst({ where: { clienteId: id }, select: { numero: true } })) throw hasOs();
+  try {
+    const { count } = await prisma.cliente.deleteMany({ where: { id } });
+    if (count === 0) throw clienteNotFound();
+  } catch (e) {
+    // OS criada entre a checagem e a exclusão (FK RESTRICT)
+    if (isFkViolation(e)) throw hasOs();
+    throw e;
+  }
 }
 
 // ---------- veículos ----------
@@ -160,7 +170,15 @@ export async function updateVeiculo(
   return toVeiculo(await withPlaca(() => prisma.veiculo.update({ where: { id }, data: patch })));
 }
 
+const veiculoHasOs = () => new AppError(409, ERROR_CODES.VEICULO_HAS_OS, "Veículo usado em ordens de serviço; não pode ser excluído");
+
 export async function deleteVeiculo(prisma: PrismaClient, id: string): Promise<void> {
-  const { count } = await prisma.veiculo.deleteMany({ where: { id } });
-  if (count === 0) throw veiculoNotFound();
+  if (await prisma.ordemServico.findFirst({ where: { veiculoId: id }, select: { numero: true } })) throw veiculoHasOs();
+  try {
+    const { count } = await prisma.veiculo.deleteMany({ where: { id } });
+    if (count === 0) throw veiculoNotFound();
+  } catch (e) {
+    if (isFkViolation(e)) throw veiculoHasOs();
+    throw e;
+  }
 }

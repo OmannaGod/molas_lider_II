@@ -23,6 +23,8 @@ import { lookupRoutes } from "./routes/lookup";
 import { colaboradorRoutes } from "./routes/colaboradores";
 import { documentoRoutes } from "./routes/documentos";
 import { fornecedorRoutes } from "./routes/fornecedores";
+import { ordemServicoRoutes } from "./routes/ordens-servico";
+import { cobrancaRoutes } from "./routes/cobrancas";
 import { createLookupService, type LookupService } from "./modules/lookup/service";
 import { createStorage, type Storage } from "./lib/storage";
 
@@ -106,6 +108,8 @@ export async function buildApp({ env, prisma: injected, storage, lookupFetch, lo
   await app.register(colaboradorRoutes);
   await app.register(documentoRoutes);
   await app.register(fornecedorRoutes);
+  await app.register(ordemServicoRoutes);
+  await app.register(cobrancaRoutes);
 
   return app;
 }

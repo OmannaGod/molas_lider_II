@@ -13,3 +13,5 @@ export * from "./dates";
 export * from "./colaboradores";
 export * from "./documentos";
 export * from "./fornecedores";
+export * from "./ordens-servico";
+export * from "./cobrancas";

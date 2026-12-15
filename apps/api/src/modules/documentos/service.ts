@@ -47,6 +47,18 @@ async function assertTipo(prisma: PrismaClient, escopo: DocEscopo, tipoId: strin
   if (!t) throw tipoInvalido();
 }
 
+/** Vínculo com OS: só documentos de cliente, e só OS do mesmo cliente. */
+async function assertOs(prisma: PrismaClient, escopo: DocEscopo, ownerId: string, osNumero: number | null | undefined) {
+  if (osNumero == null) return;
+  if (escopo !== "CLIENTE") {
+    throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, "Dados inválidos", [{ path: "osNumero", message: "Só documentos de cliente podem ser vinculados a uma OS" }]);
+  }
+  const os = await prisma.ordemServico.findFirst({ where: { numero: osNumero, clienteId: ownerId }, select: { numero: true } });
+  if (!os) {
+    throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, "Dados inválidos", [{ path: "osNumero", message: "OS não encontrada para este cliente" }]);
+  }
+}
+
 // ---------- tipos ----------
 
 const tipoInclude = { _count: { select: { documentos: true } } } satisfies Prisma.DocTipoInclude;
@@ -122,6 +134,7 @@ const toDocumento = (d: DocRow): Documento => ({
   tipo: d.tipo,
   data: toIsoDate(d.data),
   observacao: d.observacao,
+  osNumero: d.osNumero,
   fileName: d.fileName,
   mimeType: d.mimeType,
   size: d.size,
@@ -138,7 +151,8 @@ export async function listDocumentos(
   await assertOwner(prisma, escopo, ownerId);
   const range = periodRange(q.ano, q.mes);
   const periodo: Prisma.DocumentoWhereInput = { ...ownerWhere(escopo, ownerId), ...(range ? { data: range } : {}) };
-  const where: Prisma.DocumentoWhereInput = { ...periodo, ...(q.tipoId ? { tipoId: q.tipoId } : {}) };
+  const filtroOs: Prisma.DocumentoWhereInput = q.osNumero !== undefined ? { osNumero: q.osNumero } : {};
+  const where: Prisma.DocumentoWhereInput = { ...periodo, ...filtroOs, ...(q.tipoId ? { tipoId: q.tipoId } : {}) };
   const [total, rows, grupos] = await Promise.all([
     prisma.documento.count({ where }),
     prisma.documento.findMany({
@@ -147,7 +161,7 @@ export async function listDocumentos(
       orderBy: [{ data: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       ...pageArgs(q),
     }),
-    prisma.documento.groupBy({ by: ["tipoId"], where: periodo, _count: { _all: true } }),
+    prisma.documento.groupBy({ by: ["tipoId"], where: { ...periodo, ...filtroOs }, _count: { _all: true } }),
   ]);
   const nomes = grupos.length
     ? await prisma.docTipo.findMany({ where: { id: { in: grupos.map((g) => g.tipoId) } }, select: { id: true, nome: true } })
@@ -178,6 +192,7 @@ export async function uploadDocumentos(
     onFields: async (raw) => {
       fields = documentoFieldsSchema.parse(raw);
       await assertTipo(prisma, escopo, fields.tipoId);
+      await assertOs(prisma, escopo, ownerId, fields.osNumero);
     },
     persist: async (files) => {
       const f = fields!;
@@ -189,6 +204,7 @@ export async function uploadDocumentos(
           tipoId: f.tipoId,
           data: fromIsoDate(f.data),
           observacao: f.observacao,
+          osNumero: f.osNumero,
           fileName: u.fileName,
           storageKey: u.storageKey,
           mimeType: u.mimeType,
@@ -214,16 +230,18 @@ export async function updateDocumento(
   escopo: DocEscopo,
   ownerId: string,
   docId: string,
-  patch: { tipoId?: string; data?: string; observacao?: string | null },
+  patch: { tipoId?: string; data?: string; observacao?: string | null; osNumero?: number | null },
 ): Promise<Documento> {
   await findDoc(prisma, escopo, ownerId, docId);
   if (patch.tipoId) await assertTipo(prisma, escopo, patch.tipoId);
+  await assertOs(prisma, escopo, ownerId, patch.osNumero);
   const row = await prisma.documento.update({
     where: { id: docId },
     data: {
       ...(patch.tipoId ? { tipoId: patch.tipoId } : {}),
       ...(patch.data ? { data: fromIsoDate(patch.data) } : {}),
       ...(patch.observacao !== undefined ? { observacao: patch.observacao } : {}),
+      ...(patch.osNumero !== undefined ? { osNumero: patch.osNumero } : {}),
     },
     include: docInclude,
   });

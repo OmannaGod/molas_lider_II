@@ -17,7 +17,7 @@ export const testPrisma: PrismaClient = createPrisma(testEnv());
 /** Apaga todos os dados (ordem respeita FKs). */
 export async function resetDb(prisma: PrismaClient = testPrisma): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "login_attempt", "login_lock", "fornecedor", "documento", "doc_tipo", "colaborador", "veiculo", "cliente", "session", "account", "verification", "role_permission", "user", "permission", "role" CASCADE',
+    'TRUNCATE TABLE "login_attempt", "login_lock", "os_pendencia", "os_pagamento", "os_material", "os_servico", "os_funcionario", "fornecedor", "documento", "ordem_servico", "doc_tipo", "colaborador", "veiculo", "cliente", "session", "account", "verification", "role_permission", "user", "permission", "role" RESTART IDENTITY CASCADE',
   );
 }
 
@@ -86,7 +86,7 @@ export async function loginAs(app: FastifyInstance, email: string, password = TE
   return cookieHeader(res);
 }
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** Atalho de inject com cookie e JSON opcionais. */
 export function call(app: FastifyInstance, method: Method, url: string, cookie?: string, payload?: unknown) {

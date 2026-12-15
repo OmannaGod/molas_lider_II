@@ -21,6 +21,10 @@ export const ERROR_CODES = {
   // clientes e veículos
   PLACA_IN_USE: "PLACA_IN_USE",
   CLIENTE_HAS_OS: "CLIENTE_HAS_OS",
+  // ordens de serviço
+  OS_JA_SERVICO: "OS_JA_SERVICO",
+  VEICULO_HAS_OS: "VEICULO_HAS_OS",
+  DESCONTO_MAIOR_QUE_TOTAL: "DESCONTO_MAIOR_QUE_TOTAL",
   // fornecedores
   CNPJ_IN_USE: "CNPJ_IN_USE",
   // documentos

@@ -27,6 +27,11 @@ export const documentoFieldsSchema = z.object({
   data: z
     .preprocess((v) => (v === undefined || v === "" ? todaySP() : v), isoDateSchema),
   observacao: optionalText(500).optional().transform((v) => v ?? null),
+  /** Só documentos de cliente: OS do mesmo cliente. */
+  osNumero: z.preprocess(
+    (v) => (v === undefined || v === "" ? null : v),
+    z.coerce.number().int().positive("Número de OS inválido").nullable(),
+  ),
 });
 export type DocumentoFields = z.output<typeof documentoFieldsSchema>;
 
@@ -34,6 +39,8 @@ export const updateDocumentoSchema = z.object({
   tipoId: z.string().trim().min(1, "Informe o tipo do documento").optional(),
   data: isoDateSchema.optional(),
   observacao: optionalText(500).optional(),
+  /** Só documentos de cliente; null desvincula. */
+  osNumero: z.number().int().positive("Número de OS inválido").nullable().optional(),
 });
 export type UpdateDocumentoInput = z.input<typeof updateDocumentoSchema>;
 
@@ -42,6 +49,8 @@ export const listDocumentosQuerySchema = anoMesQuerySchema
     page: z.coerce.number().int().min(1, "page deve ser >= 1").default(1),
     pageSize: z.coerce.number().int().min(1).max(100, "pageSize máximo é 100").default(10),
     tipoId: z.string().trim().min(1).optional(),
+    /** Só documentos de cliente: os vinculados a essa OS. */
+    osNumero: z.coerce.number().int().positive().optional(),
   })
   .superRefine((q, ctx) => {
     if (q.mes !== undefined && q.ano === undefined) ctx.addIssue({ code: "custom", path: ["ano"], message: "Informe o ano junto com o mês" });
@@ -54,6 +63,8 @@ export const documentoSchema = z.object({
   /** YYYY-MM-DD */
   data: z.string(),
   observacao: z.string().nullable(),
+  /** Só documentos de cliente (OS vinculada). */
+  osNumero: z.number().int().nullable(),
   fileName: z.string(),
   mimeType: z.string(),
   size: z.number().int(),

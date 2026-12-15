@@ -182,8 +182,8 @@ Chave = `<modulo>.<acao>`, ações `ver`, `criar`, `editar`, `excluir`, para os 
 
 | Módulo | Rótulo | Rotas |
 |---|---|---|
-| `ordens_servico` | Ordens de serviço e orçamentos | (etapa 2) |
-| `cobrancas` | Cobranças | (etapa 2) |
+| `ordens_servico` | Ordens de serviço e orçamentos | `/api/ordens-servico/*` (ver seção Ordens de serviço) |
+| `cobrancas` | Cobranças | `/api/cobrancas/*` (ver seção Cobranças) |
 | `clientes` | Clientes e veículos | `/api/clientes/*` (inclusive documentos), `/api/veiculos/*`, `/api/lookup/*` (ver seções Clientes e Documentos) |
 | `colaboradores` | Colaboradores e arquivos | `/api/colaboradores/*` (ver seção Colaboradores e Documentos) |
 | `fornecedores` | Fornecedores (Compras) | `/api/fornecedores/*` (ver seção Fornecedores); consulta CNPJ/CEP |
@@ -368,7 +368,7 @@ Resposta: `{ data: (Cliente & { veiculosCount: number })[], meta }`.
 
 ### `DELETE /api/clientes/:id` → 204
 
-Exclui o cliente **com os veículos e os documentos dele (arquivos apagados do storage)**. Quando existir OS (parte 3), cliente com OS vai dar 409 `CLIENTE_HAS_OS`.
+Exclui o cliente **com os veículos e os documentos dele (arquivos apagados do storage)**. Cliente com OS → **409 `CLIENTE_HAS_OS`**.
 
 ### Veículos
 
@@ -376,7 +376,7 @@ Exclui o cliente **com os veículos e os documentos dele (arquivos apagados do s
 
 - `GET /api/clientes/:id/veiculos` → `{ data: Veiculo[] }` (ordem modelo, placa). Cliente inexistente: 404.
 - `POST /api/clientes/:id/veiculos` `{ modelo, placa }` → 201 `Veiculo`.
-- `PATCH /api/veiculos/:id` `{ modelo?, placa? }` → 200 `Veiculo`. `DELETE /api/veiculos/:id` → 204.
+- `PATCH /api/veiculos/:id` `{ modelo?, placa? }` → 200 `Veiculo`. `DELETE /api/veiculos/:id` → 204; veículo usado em OS → **409 `VEICULO_HAS_OS`**.
 - `modelo`: obrigatório, ≤60, gravado em **maiúsculas**. `placa`: aceita `abc-1234`, `ABC 1D23`; grava `ABC1234`/`ABC1D23`
   (antiga ou Mercosul). **Placa única no sistema**: repetida (em qualquer cliente) → **409 `PLACA_IN_USE`**
   `details: [{ "path": "placa", "message": "Placa já cadastrada" }]`.
@@ -457,7 +457,11 @@ ordem data desc. Resposta `{ data: Documento[], meta, porTipo: [{ tipoId, nome, 
 
 `PATCH …/documentos/:docId` `{ tipoId?, data?, observacao? }` → `Documento`. `DELETE` → 204 (apaga o arquivo também).
 `GET …/documentos/:docId/download?inline=true` → o arquivo (`inline` só para PDF/PNG/JPEG; senão `attachment`).
-Documento de outro dono pela URL → 404. Vínculo de documento de cliente com OS: parte 4.
+Documento de outro dono pela URL → 404.
+
+**Vínculo com OS (só documentos de cliente):** campo `osNumero` no upload (multipart) e no `PATCH` (`null` desvincula); a OS
+precisa ser **do mesmo cliente** (senão 400 `details: [{ "path": "osNumero", "message": "OS não encontrada para este cliente" }]`).
+Filtro `?osNumero=N` na lista. Excluir a OS desvincula o documento (não apaga). `Documento.osNumero` vem `null` nos colaboradores.
 
 ## Fornecedores
 
@@ -479,6 +483,121 @@ Entrada (`POST`; no `PATCH` tudo opcional): `razaoSocial` obrigatória ≤150; `
 `GET /api/fornecedores`: `page`, `pageSize` (**15**), `search` (razão social, nome fantasia; CNPJ pelos dígitos, a partir de 3),
 `cidade` (contém, sem caixa). Ordem: razão social (pt-BR). Resposta `{ data: Fornecedor[], meta }`.
 Preencher pelo CNPJ: `GET /api/lookup/cnpj/:cnpj` (seção Clientes), que traz `existingFornecedorId`.
+
+## Ordens de serviço
+
+OS e orçamentos (mesma tabela, `tipo` `SERVICO` | `ORCAMENTO`). Valores em **número** (R$ com 2 casas; quantidade com 3);
+datas `YYYY-MM-DD`; "hoje" = America/Sao_Paulo. **Toda escrita em `/api/ordens-servico/:numero/*` devolve a `OsDetail` inteira**
+(201 ao criar, 200 nas demais, inclusive `DELETE` de item/pagamento/pendência). Exceção: `DELETE /:numero` → 204.
+
+| Rota | Permissão |
+|---|---|
+| `GET /api/ordens-servico`, `GET /:numero`, `GET /graficos/mensal` | `ordens_servico.ver` |
+| `POST /api/ordens-servico` | `ordens_servico.criar` |
+| `PATCH /:numero`, `POST /:numero/converter`, `PUT\|DELETE /:numero/desconto`, itens, pagamentos, pendências | `ordens_servico.editar` |
+| `DELETE /:numero` | `ordens_servico.excluir` |
+| `GET /api/colaboradores/ativos` (funcionários para a OS) | `colaboradores.ver` ou `ordens_servico.ver/criar/editar` |
+
+### Cabeçalho
+
+`POST /api/ordens-servico`:
+```json
+{ "tipo": "SERVICO", "data": "2026-12-14", "clienteId": "cm…",
+  "veiculoId": "cm…", "modelo": null, "placa": null,
+  "funcionarioIds": ["cm…"], "nf": null, "nfs": null, "vencimento": null }
+```
+- `tipo` padrão `SERVICO`; `data` padrão hoje. `clienteId` obrigatório (inexistente → 400 `clienteId`).
+- Veículo: **`veiculoId` (do mesmo cliente; senão 400 `veiculoId`) OU `modelo`/`placa` digitados** (placa normalizada como no
+  cadastro; modelo em maiúsculas). Com `veiculoId`, os digitados são gravados `null`.
+- `funcionarioIds`: colaboradores (inexistente → 400 `funcionarioIds`).
+- `numero` é sequencial (gerado pelo banco).
+
+`PATCH /:numero`: os mesmos campos, opcionais (menos `tipo`). Trocar o cliente exige veículo compatível e desvincula documentos do
+cliente antigo. `funcionarioIds` substitui a lista.
+`POST /:numero/converter`: orçamento → serviço (número, itens e pagamentos ficam); já é serviço → **409 `OS_JA_SERVICO`**.
+Impressão do orçamento: constante `OBS_ORCAMENTO` do shared.
+
+### Desconto
+
+`PUT /:numero/desconto` `{ "tipo": "PERCENTUAL" | "VALOR", "valor": 10 }`: `valor` é o percentual (≤100) ou o R$. A API grava
+**sempre o R$ final**, calculado sobre o total atual (`descontoTipo` guarda só como foi digitado). Maior que o total → 400
+**`DESCONTO_MAIOR_QUE_TOTAL`**. Mudar itens **não recalcula** o desconto, mas ele nunca fica maior que o total geral (é reduzido ao
+total se os itens caírem). `DELETE /:numero/desconto` remove.
+
+### Itens
+
+- `POST /:numero/servicos` `{ quantidade, descricao, valorUnitario, solda }`; `PATCH /:numero/servicos/:id` (parcial); `DELETE`.
+- `POST /:numero/materiais` `{ quantidade, descricao, valorUnitario }`; `PATCH|DELETE /:numero/materiais/:id`.
+- `quantidade` > 0 com até 3 casas; `valorUnitario` > 0 com até 2; `descricao` ≤500. `valorTotal` = quantidade × unitário
+  (arredondado em centavos). Os totais da OS são recalculados a cada mudança.
+
+### Pagamentos
+
+`POST /:numero/pagamentos`:
+
+| `tipo` | corpo | linhas geradas |
+|---|---|---|
+| `PIX` (à vista) | `{ tipo, valor }` | 1, `aVista: true`, **PAGO** (`pagoEm` hoje) |
+| `DINHEIRO` | `{ tipo, valor }` | idem |
+| `PIX` parcelado | `{ tipo, valor, parcelado: true, parcelas, vencimentos? }` | `parcelas` linhas PENDENTES |
+| `BOLETO` | `{ tipo, valor, parcelas?, vencimentos? }` | `parcelas` (padrão 1) linhas PENDENTES |
+| `DEBITO` | `{ tipo, valor, taxaPercentual }` | 1 PENDENTE, `valorLiquido = V − V·T/100` |
+| `CREDITO` | `{ tipo, valor, taxaPercentual, parcelasCredito? }` | **1** PENDENTE com `parcelaTotal = parcelasCredito` |
+
+Parcelas: as N−1 primeiras = floor(V/N) em centavos, a última absorve a sobra (100 em 3 → 33,33 / 33,33 / 33,34; helper
+`parcelasValores` no shared). `vencimentos`: um por parcela (`YYYY-MM-DD` ou `null`). `taxaPercentual` obrigatória em débito/crédito.
+
+`PATCH /:numero/pagamentos/:id` `{ "status": "PAGO" | "PENDENTE" }` (PAGO grava `pagoEm` = hoje). `DELETE /:numero/pagamentos/:id`.
+
+`Pagamento = { id, tipo, aVista, parcelaNumero, parcelaTotal, vencimento, taxaPercentual, valor, valorLiquido, status, pagoEm, createdAt }`.
+`status`: `PENDENTE` | `PAGO` | **`VENCIDO`** (calculado: pendente com vencimento antes de hoje). `totalPago` = Σ `valorLiquido` dos pagos.
+
+### Pendências
+
+`POST /:numero/pendencias` `{ descricao, dataRetorno }`; `PATCH /:numero/pendencias/:id` `{ descricao?, dataRetorno?, status? }`
+(`PENDENTE` | `REALIZADO`); `DELETE`.
+
+### Lista: `GET /api/ordens-servico`
+
+Query: `tipo` (`SERVICO` padrão | `ORCAMENTO`), `data` (exata; tem prioridade) **ou** `ano` + `mes` (mês exige ano), `placa`
+(contém, com ou sem hífen; veículo cadastrado ou digitado), `clienteId`, `cliente` (nome contém), `page`, `pageSize` (**15**).
+Ordem: número desc. Resposta:
+```json
+{ "data": [OsListItem], "meta": { … },
+  "resumo": { "quantidade": 2, "totalServicos": 100, "totalMateriais": 50, "totalGeral": 150, "desconto": 10, "totalComDesconto": 140 } }
+```
+`resumo` soma **todas** as OS do filtro (não só a página).
+
+`OsListItem = { numero, tipo, data, cliente: { id, nome, documento }, funcionarios: [{ id, nomeCompleto }], placa, modelo, nf, nfs,
+vencimento, totalServicos, totalMateriais, totalGeral, desconto, totalComDesconto, tiposPagamento: TipoPagamento[] }`.
+
+`OsDetail = OsListItem & { veiculoId, descontoTipo, totalSolda, totalPago, servicos: [{ id, quantidade, descricao, valorUnitario,
+valorTotal, solda }], materiais: [{ id, quantidade, descricao, valorUnitario, valorTotal }], pagamentos: Pagamento[],
+pendencias: [{ id, descricao, dataRetorno, status, createdAt }], createdAt, updatedAt }`.
+
+### Gráfico: `GET /api/ordens-servico/graficos/mensal?ano=2026`
+
+Só OS de **serviço**, pela data da OS. Sempre 12 itens:
+`{ data: [{ mes, totalOs, totalServicos, totalMateriais, totalGeral, desconto, totalComDesconto, totalSolda }] }`
+(`totalSolda` = Σ itens de serviço com solda).
+
+## Cobranças
+
+Uma linha por **parcela de boleto ou pix parcelado** de **OS de serviço** (pix à vista e dinheiro já entram pagos e ficam fora;
+orçamentos ficam fora). Permissões: `cobrancas.ver` (GET), `cobrancas.editar` (marcar pago/pendente).
+
+`GET /api/cobrancas?tipo=BOLETO|PIX` (**obrigatório**) `&os=&nf=&nfs=&placa=&cliente=&status=PENDENTE|PAGO|VENCIDO&ano=&mes=&page=&pageSize=`
+- `os` exato; `nf`, `nfs`, `placa`, `cliente` (nome) contêm, sem caixa; `ano`/`mes` sobre o **vencimento** (sem vencimento, a
+  data da OS); `pageSize` padrão **20**. Ordem: vencimento (sem vencimento por último), OS desc, parcela.
+- Resposta `{ data: Cobranca[], meta, resumo: { pendente, vencido, pago } }` (somas em R$ do filtro, ignorando `status`).
+
+`Cobranca = { pagamentoId, osNumero, nf, nfs, placa, modelo, cliente: { id, nome }, dataOs, tipo, parcelaNumero, parcelaTotal,
+vencimento, valor, status, pagoEm }`.
+
+`PATCH /api/cobrancas/:pagamentoId` `{ "status": "PAGO" | "PENDENTE" }` → `Cobranca` (pagamento que não é cobrança → 404).
+
+`GET /api/cobrancas/grafico?ano=2026&tipo=BOLETO` → 12 meses `{ data: [{ mes, pendente, vencido, pago }] }`, por mês de
+vencimento (parcelas sem vencimento ficam fora).
 
 ## Padrão de anexos (todos os módulos)
 

@@ -40,6 +40,10 @@ export function parcelasValores(valor: number, n: number): number[] {
 /** Valor líquido de débito/crédito: V − V·T/100 (centavos). */
 export const valorLiquido = (valor: number, taxaPercentual: number) => round2(valor - (valor * taxaPercentual) / 100);
 
+/** Total pago da OS (igual ao postomolas): Σ (valorLiquido ?? valor) de TODOS os pagamentos, qualquer status. */
+export const somaPagamentos = (pagamentos: { valor: number; valorLiquido: number | null }[]) =>
+  pagamentos.reduce((s, p) => s + toCents(p.valorLiquido ?? p.valor), 0) / 100;
+
 const money = (label: string) =>
   z
     .number({ error: `${label} deve ser um número` })
@@ -255,6 +259,8 @@ export const osListItemSchema = z.object({
   ...totaisFields,
   /** tipos distintos dos pagamentos lançados */
   tiposPagamento: z.array(z.enum(TIPOS_PAGAMENTO)),
+  /** Σ (valorLiquido ?? valor) de TODOS os pagamentos, qualquer status (postomolas) */
+  totalPago: z.number(),
 });
 export type OsListItem = z.infer<typeof osListItemSchema>;
 
@@ -262,7 +268,7 @@ export const osListResponseSchema = z.object({
   data: z.array(osListItemSchema),
   meta: paginationMetaSchema,
   /** somas de todas as OS do filtro (não só da página) */
-  resumo: z.object({ quantidade: z.number().int(), ...totaisFields }),
+  resumo: z.object({ quantidade: z.number().int(), ...totaisFields, totalPago: z.number() }),
 });
 export type OsListResponse = z.infer<typeof osListResponseSchema>;
 
@@ -270,8 +276,6 @@ export const osDetailSchema = osListItemSchema.extend({
   veiculoId: z.string().nullable(),
   descontoTipo: z.enum(TIPOS_DESCONTO).nullable(),
   totalSolda: z.number(),
-  /** Σ (valorLiquido) dos pagamentos PAGOS */
-  totalPago: z.number(),
   servicos: z.array(osServicoSchema),
   materiais: z.array(osItemSchema),
   pagamentos: z.array(pagamentoSchema),

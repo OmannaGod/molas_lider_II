@@ -148,13 +148,14 @@ describe("pagamentos", () => {
     expect(d.pagamentos.at(-1)).toMatchObject({ tipo: "CREDITO", parcelaNumero: 1, parcelaTotal: 6, taxaPercentual: 2.99, valor: 1000, valorLiquido: 970.1, status: "PENDENTE" });
     d = await ok("POST", os(o.numero, "/pagamentos"), { tipo: "DEBITO", valor: 100, taxaPercentual: 1 });
     expect(d.pagamentos.at(-1)).toMatchObject({ parcelaTotal: 1, valorLiquido: 99 });
-    expect(d.totalPago).toBe(60);
+    // igual ao postomolas: soma de TODOS os pagamentos (líquido), qualquer status
+    expect(d.totalPago).toBe(1249.1);
     expect(d.tiposPagamento.sort()).toEqual(["BOLETO", "CREDITO", "DEBITO", "DINHEIRO", "PIX"]);
 
     const credito = d.pagamentos.find((p: { tipo: string }) => p.tipo === "CREDITO");
     d = await ok("PATCH", os(o.numero, `/pagamentos/${credito.id}`), { status: "PAGO" });
     expect(d.pagamentos.find((p: { id: string }) => p.id === credito.id)).toMatchObject({ status: "PAGO", pagoEm: todaySP() });
-    expect(d.totalPago).toBe(1030.1);
+    expect(d.totalPago).toBe(1249.1);
     d = await ok("PATCH", os(o.numero, `/pagamentos/${credito.id}`), { status: "PENDENTE" });
     expect(d.pagamentos.find((p: { id: string }) => p.id === credito.id)).toMatchObject({ status: "PENDENTE", pagoEm: null });
     d = await ok("DELETE", os(o.numero, `/pagamentos/${credito.id}`));
@@ -189,15 +190,16 @@ describe("lista e gráfico", () => {
     await ok("POST", os(a.numero, "/pagamentos"), { tipo: "PIX", valor: 10 });
     const b = await criarOs({ data: "2026-03-20", veiculoId });
     await ok("POST", os(b.numero, "/materiais"), { quantidade: 2, descricao: "M", valorUnitario: 25 });
+    await ok("POST", os(b.numero, "/pagamentos"), { tipo: "BOLETO", valor: 30, parcelas: 1, vencimentos: [null] });
     await criarOs({ data: "2026-04-01", clienteId: outroClienteId });
     await criarOs({ tipo: "ORCAMENTO", data: "2026-03-15" });
 
     const list = await call(app, "GET", "/api/ordens-servico?ano=2026&mes=3", admin);
     expect(list.statusCode).toBe(200);
     expect(list.json().data.map((o: { numero: number }) => o.numero)).toEqual([b.numero, a.numero]);
-    expect(list.json().data[1]).toMatchObject({ placa: "AAA1111", totalGeral: 100, desconto: 10, totalComDesconto: 90, tiposPagamento: ["PIX"] });
-    expect(list.json().data[0]).toMatchObject({ placa: "ABC1D23", modelo: "VOLVO FH", totalMateriais: 50 });
-    expect(list.json().resumo).toEqual({ quantidade: 2, totalServicos: 100, totalMateriais: 50, totalGeral: 150, desconto: 10, totalComDesconto: 140 });
+    expect(list.json().data[1]).toMatchObject({ placa: "AAA1111", totalGeral: 100, desconto: 10, totalComDesconto: 90, tiposPagamento: ["PIX"], totalPago: 10 });
+    expect(list.json().data[0]).toMatchObject({ placa: "ABC1D23", modelo: "VOLVO FH", totalMateriais: 50, totalPago: 30 });
+    expect(list.json().resumo).toEqual({ quantidade: 2, totalServicos: 100, totalMateriais: 50, totalGeral: 150, desconto: 10, totalComDesconto: 140, totalPago: 40 });
     expect(list.json().meta).toEqual({ page: 1, pageSize: 15, total: 2, totalPages: 1 });
 
     const nums = async (qs: string) => (await call(app, "GET", `/api/ordens-servico?${qs}`, admin)).json().data.map((o: { numero: number }) => o.numero);

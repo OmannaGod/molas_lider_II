@@ -7,6 +7,7 @@ import {
   listCobrancasQuerySchema,
   listOsQuerySchema,
   parcelasValores,
+  somaPagamentos,
   todaySP,
   valorLiquido,
 } from "../src";
@@ -16,6 +17,8 @@ const paths = (r: { success: boolean; error?: { issues: { path: PropertyKey[] }[
 
 describe("dinheiro", () => {
   it("parcelas: floor por parcela, a última absorve a sobra", () => {
+    expect(somaPagamentos([{ valor: 0.1, valorLiquido: 0.1 }, { valor: 0.2, valorLiquido: null }, { valor: 100, valorLiquido: 97 }])).toBe(97.3);
+    expect(somaPagamentos([])).toBe(0);
     expect(parcelasValores(100, 3)).toEqual([33.33, 33.33, 33.34]);
     expect(parcelasValores(1000, 1)).toEqual([1000]);
     expect(parcelasValores(0.05, 2)).toEqual([0.02, 0.03]);

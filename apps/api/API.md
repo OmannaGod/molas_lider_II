@@ -566,7 +566,7 @@ Parcelas: as N−1 primeiras = floor(V/N) em centavos, a última absorve a sobra
 `PATCH /:numero/pagamentos/:id` `{ "status": "PAGO" | "PENDENTE" }` (PAGO grava `pagoEm` = hoje). `DELETE /:numero/pagamentos/:id`.
 
 `Pagamento = { id, tipo, aVista, parcelaNumero, parcelaTotal, vencimento, taxaPercentual, valor, valorLiquido, status, pagoEm, createdAt }`.
-`status`: `PENDENTE` | `PAGO` | **`VENCIDO`** (calculado: pendente com vencimento antes de hoje). `totalPago` = Σ `valorLiquido` dos pagos.
+`status`: `PENDENTE` | `PAGO` | **`VENCIDO`** (calculado: pendente com vencimento antes de hoje). `totalPago`: ver Lista (todos os pagamentos, qualquer status).
 
 ### Pendências
 
@@ -580,14 +580,17 @@ Query: `tipo` (`SERVICO` padrão | `ORCAMENTO`), `data` (exata; tem prioridade) 
 Ordem: número desc. Resposta:
 ```json
 { "data": [OsListItem], "meta": { … },
-  "resumo": { "quantidade": 2, "totalServicos": 100, "totalMateriais": 50, "totalGeral": 150, "desconto": 10, "totalComDesconto": 140 } }
+  "resumo": { "quantidade": 2, "totalServicos": 100, "totalMateriais": 50, "totalGeral": 150, "desconto": 10, "totalComDesconto": 140, "totalPago": 40 } }
 ```
 `resumo` soma **todas** as OS do filtro (não só a página).
 
 `OsListItem = { numero, tipo, data, cliente: { id, nome, documento }, funcionarios: [{ id, nomeCompleto }], placa, modelo, nf, nfs,
-vencimento, totalServicos, totalMateriais, totalGeral, desconto, totalComDesconto, tiposPagamento: TipoPagamento[] }`.
+vencimento, totalServicos, totalMateriais, totalGeral, desconto, totalComDesconto, tiposPagamento: TipoPagamento[], totalPago }`.
 
-`OsDetail = OsListItem & { veiculoId, descontoTipo, totalSolda, totalPago, servicos: [{ id, quantidade, descricao, valorUnitario,
+**`totalPago`** (lista, resumo e detalhe) = Σ `valorLiquido` (= `valor` sem taxa) de **todos** os pagamentos da OS, **qualquer
+status** (igual ao postomolas). Helper no shared: `somaPagamentos`.
+
+`OsDetail = OsListItem & { veiculoId, descontoTipo, totalSolda, servicos: [{ id, quantidade, descricao, valorUnitario,
 valorTotal, solda }], materiais: [{ id, quantidade, descricao, valorUnitario, valorTotal }], pagamentos: Pagamento[],
 pendencias: [{ id, descricao, dataRetorno, status, createdAt }], createdAt, updatedAt }`.
 

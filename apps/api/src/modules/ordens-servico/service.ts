@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import {
   ERROR_CODES,
+  somaPagamentos,
   todaySP,
   type CreateOsData,
   type OsDetail,
@@ -31,7 +32,7 @@ const listInclude = {
   cliente: { select: { id: true, nome: true, documento: true } },
   veiculo: { select: { modelo: true, placa: true } },
   funcionarios: { select: { colaborador: { select: { id: true, nomeCompleto: true } } } },
-  pagamentos: { select: { tipo: true }, distinct: ["tipo"] },
+  pagamentos: { select: { tipo: true, valor: true, valorLiquido: true } },
 } satisfies Prisma.OrdemServicoInclude;
 type ListRow = Prisma.OrdemServicoGetPayload<{ include: typeof listInclude }>;
 
@@ -59,6 +60,7 @@ function toListItem(r: ListRow): OsListItem {
     vencimento: r.vencimento ? toIsoDate(r.vencimento) : null,
     ...totais(r),
     tiposPagamento: [...new Set(r.pagamentos.map((p) => p.tipo))].sort() as TipoPagamento[],
+    totalPago: somaPagamentos(r.pagamentos.map((p) => ({ valor: num(p.valor), valorLiquido: numOrNull(p.valorLiquido) }))),
   };
 }
 
@@ -107,13 +109,11 @@ export async function getOs(db: Db, numero: number): Promise<OsDetail> {
   if (!r) throw osNotFound();
   const hoje = todaySP();
   const pagamentos = r.pagamentos.map((p) => toPagamento(p, hoje));
-  const totalPago = r.pagamentos.filter((p) => p.status === "PAGO").reduce((s, p) => s + Math.round(num(p.valorLiquido) * 100), 0) / 100;
   return {
-    ...toListItem({ ...r, pagamentos: r.pagamentos.map((p) => ({ tipo: p.tipo })) }),
+    ...toListItem(r),
     veiculoId: r.veiculoId,
     descontoTipo: r.descontoTipo,
     totalSolda: num(r.totalSolda),
-    totalPago,
     servicos: r.servicos.map((s) => ({ ...item(s), solda: s.solda })),
     materiais: r.materiais.map(item),
     pagamentos,
@@ -147,10 +147,12 @@ function listWhere(q: ListQuery): Prisma.OrdemServicoWhereInput {
 
 export async function listOs(prisma: PrismaClient, q: ListQuery): Promise<OsListResponse> {
   const where = listWhere(q);
-  const [total, rows, soma] = await Promise.all([
+  const [total, rows, soma, pago] = await Promise.all([
     prisma.ordemServico.count({ where }),
     prisma.ordemServico.findMany({ where, include: listInclude, orderBy: { numero: "desc" }, ...pageArgs(q) }),
     prisma.ordemServico.aggregate({ where, _sum: { totalServicos: true, totalMateriais: true, descontoValor: true } }),
+    // valorLiquido é NOT NULL aqui (gravado = valor quando não há taxa), então o ?? valor do postomolas já está embutido
+    prisma.osPagamento.aggregate({ where: { ordemServico: where }, _sum: { valorLiquido: true } }),
   ]);
   const zero = new Prisma.Decimal(0);
   return {
@@ -163,6 +165,7 @@ export async function listOs(prisma: PrismaClient, q: ListQuery): Promise<OsList
         totalMateriais: soma._sum.totalMateriais ?? zero,
         descontoValor: soma._sum.descontoValor ?? zero,
       }),
+      totalPago: num(pago._sum.valorLiquido ?? zero),
     },
   };
 }

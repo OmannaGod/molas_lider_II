@@ -24,6 +24,18 @@ const canFill = {
   ),
 };
 
+/** Consulta de CEP: também quem cria ou edita colaboradores (endereço do colaborador; CNPJ não se aplica). */
+const canFillCep = {
+  access: access.any(
+    PERMISSIONS.CLIENTES_CRIAR,
+    PERMISSIONS.CLIENTES_EDITAR,
+    PERMISSIONS.FORNECEDORES_CRIAR,
+    PERMISSIONS.FORNECEDORES_EDITAR,
+    PERMISSIONS.COLABORADORES_CRIAR,
+    PERMISSIONS.COLABORADORES_EDITAR,
+  ),
+};
+
 /** Seleção de cliente/veículo na OS: quem vê clientes ou mexe com OS (sem abrir o cadastro completo). */
 const canPickCliente = {
   access: access.any(PERMISSIONS.CLIENTES_VER, PERMISSIONS.ORDENS_SERVICO_VER),
@@ -65,7 +77,7 @@ export const lookupRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     "/api/lookup/cep/:cep",
-    { config: canFill, schema: { params: cepParamsSchema, response: { 200: cepLookupSchema } } },
+    { config: canFillCep, schema: { params: cepParamsSchema, response: { 200: cepLookupSchema } } },
     async (request) => app.lookup.cep(request.params.cep, request.authContext!.user.id),
   );
 };

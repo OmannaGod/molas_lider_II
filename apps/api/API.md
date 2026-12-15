@@ -314,7 +314,8 @@ aplica a máscara na tela e pode mandar com máscara (a API tira). Campos de tex
 | `POST /api/clientes` | `clientes.criar` |
 | `PATCH /api/clientes/:id`, `POST /api/clientes/:id/veiculos`, `PATCH /api/veiculos/:id`, `DELETE /api/veiculos/:id` | `clientes.editar` |
 | `DELETE /api/clientes/:id` | `clientes.excluir` |
-| `GET /api/lookup/cnpj/:cnpj`, `GET /api/lookup/cep/:cep` | `clientes.criar`/`clientes.editar` **ou** `fornecedores.criar`/`fornecedores.editar` |
+| `GET /api/lookup/cnpj/:cnpj` | `clientes.criar`/`clientes.editar` **ou** `fornecedores.criar`/`fornecedores.editar` |
+| `GET /api/lookup/cep/:cep` | as mesmas do CNPJ **ou** `colaboradores.criar`/`colaboradores.editar` |
 | `GET /api/lookup/clientes`, `GET /api/lookup/clientes/:id/veiculos` | `clientes.ver` **ou** `ordens_servico.ver` |
 | `GET /api/lookup/clientes/:id/ordens-servico` | `ordens_servico.ver` **ou** `clientes.ver` |
 
@@ -413,7 +414,7 @@ Sem exclusão: `PATCH { "ativo": false }` inativa. CPF, celular e CEP só com d�
 |---|---|
 | `GET /api/colaboradores`, `GET /api/colaboradores/:id` | `colaboradores.ver` |
 | `GET /api/colaboradores/ativos` | `colaboradores.ver` **ou** `ordens_servico.ver` |
-| `POST /api/colaboradores` | `colaboradores.criar` |
+| `POST /api/colaboradores` | `colaboradores.criar` (também libera `GET /api/lookup/cep/:cep`, ver Clientes) |
 | `PATCH /api/colaboradores/:id` | `colaboradores.editar` |
 
 `Colaborador = { id, nomeCompleto, cpf, rg, celular, email, cep, rua, numero, bairro, dataNascimento ("YYYY-MM-DD"|null), ativo, createdAt, updatedAt }`.

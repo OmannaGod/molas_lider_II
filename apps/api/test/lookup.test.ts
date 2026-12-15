@@ -140,5 +140,11 @@ describe("rotas de consulta", () => {
     expect((await call(app, "GET", "/api/lookup/cep/12300000", await loginAs(app, "ed@t.local"))).statusCode).toBe(200);
     await createTestUser({ email: "forn@t.local", groupKey: "FORN", permissions: [PERMISSIONS.FORNECEDORES_CRIAR] });
     expect((await call(app, "GET", `/api/lookup/cnpj/${CNPJ}`, await loginAs(app, "forn@t.local"))).statusCode).toBe(200);
+    await createTestUser({ email: "colab@t.local", groupKey: "COLAB", permissions: [PERMISSIONS.COLABORADORES_EDITAR] });
+    const colab = await loginAs(app, "colab@t.local");
+    expect((await call(app, "GET", "/api/lookup/cep/12300000", colab)).statusCode).toBe(200);
+    expect((await call(app, "GET", `/api/lookup/cnpj/${CNPJ}`, colab)).statusCode).toBe(403);
+    await createTestUser({ email: "colabc@t.local", groupKey: "COLABC", permissions: [PERMISSIONS.COLABORADORES_CRIAR] });
+    expect((await call(app, "GET", "/api/lookup/cep/12300000", await loginAs(app, "colabc@t.local"))).statusCode).toBe(200);
   });
 });

@@ -160,7 +160,7 @@ export function ColaboradoresPage({ search, onSearchChange }: ColaboradoresPageP
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <SearchInput
             value={text ?? ''}
-            placeholder="Buscar por nome, CPF ou celular"
+            placeholder="Buscar por nome, CPF, RG ou celular"
             className="sm:max-w-sm sm:flex-1"
             onSearch={(v) => onSearchChange({ search: v || undefined, page: undefined })}
           />

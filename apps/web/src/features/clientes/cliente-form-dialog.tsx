@@ -4,7 +4,7 @@ import { CircleAlert, Search, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { FormDialog } from '@/components/data'
+import { ADDRESS_GRID, FormDialog } from '@/components/data'
 import { CheckboxField, Select, TextInput } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { formatCep, formatCnpj, formatCpf, formatPhone } from '@/lib/masks'
@@ -252,14 +252,14 @@ function ClienteForm({ open, onOpenChange, cliente, onSubmit }: ClienteFormDialo
 
       <fieldset className="grid min-w-0 gap-5">
         <legend className={legendClass}>Endereço</legend>
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3">
-          <TextInput<ClienteFormValues> name="cep" label="CEP" placeholder="00000-000" inputMode="numeric" format={formatCep} loading={loading === 'cep'} />
-          <TextInput<ClienteFormValues> name="rua" label="Logradouro" placeholder="Rua / Avenida" maxLength={150} className="col-span-2" />
-          <TextInput<ClienteFormValues> name="numero" label="Número" placeholder="Nº" maxLength={20} />
-          <TextInput<ClienteFormValues> name="bairro" label="Bairro" placeholder="Bairro" maxLength={100} />
-          <TextInput<ClienteFormValues> name="cidade" label="Cidade" placeholder="Cidade" maxLength={100} />
-          <TextInput<ClienteFormValues> name="complemento" label="Complemento" placeholder="Apto, sala, bloco..." maxLength={100} className="sm:col-span-2" />
-          <Select<ClienteFormValues> name="uf" label="UF" options={UF_OPTIONS} searchable clearable placeholder="UF" />
+        <div className={ADDRESS_GRID.grid}>
+          <TextInput<ClienteFormValues> name="cep" label="CEP" placeholder="00000-000" inputMode="numeric" format={formatCep} loading={loading === 'cep'} className={ADDRESS_GRID.narrow} />
+          <TextInput<ClienteFormValues> name="rua" label="Logradouro" placeholder="Rua / Avenida" maxLength={150} className={ADDRESS_GRID.wide} />
+          <TextInput<ClienteFormValues> name="numero" label="Número" placeholder="Nº" maxLength={20} className={ADDRESS_GRID.narrow} />
+          <TextInput<ClienteFormValues> name="bairro" label="Bairro" placeholder="Bairro" maxLength={100} className={ADDRESS_GRID.wide} />
+          <TextInput<ClienteFormValues> name="complemento" label="Complemento" placeholder="Apto, sala, bloco..." maxLength={100} className={ADDRESS_GRID.full} />
+          <TextInput<ClienteFormValues> name="cidade" label="Cidade" placeholder="Cidade" maxLength={100} className={ADDRESS_GRID.wide} />
+          <Select<ClienteFormValues> name="uf" label="UF" options={UF_OPTIONS} searchable clearable placeholder="UF" className={ADDRESS_GRID.narrow} />
         </div>
         <TextInput<ClienteFormValues>
           name="codigoMunicipioIbge"

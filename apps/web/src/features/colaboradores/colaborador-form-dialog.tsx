@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { Colaborador, CreateColaboradorInput } from '@molas/shared'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { FormDialog } from '@/components/data'
+import { ADDRESS_GRID, FormDialog } from '@/components/data'
 import { DateInput, TextInput } from '@/components/form'
 import { formatCep, formatCpf, formatPhone } from '@/lib/masks'
 import { type ColaboradorFormValues, EMPTY_COLABORADOR, colaboradorFormSchema, fromColaborador, toColaboradorInput } from './colaborador-form'
@@ -52,11 +52,11 @@ function ColaboradorForm({ open, onOpenChange, colaborador, onSubmit }: Colabora
 
       <fieldset className="grid min-w-0 gap-5">
         <legend className="text-muted-foreground mb-4 text-xs font-semibold tracking-wide uppercase">Endereço</legend>
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3">
-          <TextInput<ColaboradorFormValues> name="cep" label="CEP" placeholder="00000-000" inputMode="numeric" format={formatCep} />
-          <TextInput<ColaboradorFormValues> name="rua" label="Rua" placeholder="Rua / Avenida" maxLength={150} className="col-span-2" />
-          <TextInput<ColaboradorFormValues> name="numero" label="Número" placeholder="Nº" maxLength={20} />
-          <TextInput<ColaboradorFormValues> name="bairro" label="Bairro" placeholder="Bairro" maxLength={100} className="col-span-2 sm:col-span-2" />
+        <div className={ADDRESS_GRID.grid}>
+          <TextInput<ColaboradorFormValues> name="cep" label="CEP" placeholder="00000-000" inputMode="numeric" format={formatCep} className={ADDRESS_GRID.narrow} />
+          <TextInput<ColaboradorFormValues> name="rua" label="Rua" placeholder="Rua / Avenida" maxLength={150} className={ADDRESS_GRID.wide} />
+          <TextInput<ColaboradorFormValues> name="numero" label="Número" placeholder="Nº" maxLength={20} className={ADDRESS_GRID.narrow} />
+          <TextInput<ColaboradorFormValues> name="bairro" label="Bairro" placeholder="Bairro" maxLength={100} className={ADDRESS_GRID.wide} />
         </div>
       </fieldset>
     </FormDialog>

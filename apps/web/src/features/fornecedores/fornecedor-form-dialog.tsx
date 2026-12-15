@@ -4,7 +4,7 @@ import { CircleAlert, Search, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { type Path, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { FormDialog } from '@/components/data'
+import { ADDRESS_GRID, FormDialog } from '@/components/data'
 import { TextInput } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { formatCep, formatCnpj, formatPhone } from '@/lib/masks'
@@ -198,7 +198,7 @@ function FornecedorForm({ open, onOpenChange, fornecedor, onSubmit }: Fornecedor
 
       <fieldset className="grid min-w-0 gap-5">
         <legend className="text-muted-foreground mb-4 text-xs font-semibold tracking-wide uppercase">Endereço</legend>
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3">
+        <div className={ADDRESS_GRID.grid}>
           <TextInput<FornecedorFormValues>
             name="cep"
             label="CEP"
@@ -206,11 +206,12 @@ function FornecedorForm({ open, onOpenChange, fornecedor, onSubmit }: Fornecedor
             inputMode="numeric"
             format={formatCep}
             loading={loading === 'cep'}
+            className={ADDRESS_GRID.narrow}
           />
-          <TextInput<FornecedorFormValues> name="rua" label="Rua" placeholder="Rua / Avenida" maxLength={150} className="col-span-2" />
-          <TextInput<FornecedorFormValues> name="numero" label="Número" placeholder="Nº" maxLength={20} />
-          <TextInput<FornecedorFormValues> name="bairro" label="Bairro" placeholder="Bairro" maxLength={100} />
-          <TextInput<FornecedorFormValues> name="cidade" label="Cidade" placeholder="Cidade" maxLength={100} />
+          <TextInput<FornecedorFormValues> name="rua" label="Rua" placeholder="Rua / Avenida" maxLength={150} className={ADDRESS_GRID.wide} />
+          <TextInput<FornecedorFormValues> name="numero" label="Número" placeholder="Nº" maxLength={20} className={ADDRESS_GRID.narrow} />
+          <TextInput<FornecedorFormValues> name="bairro" label="Bairro" placeholder="Bairro" maxLength={100} className={ADDRESS_GRID.wide} />
+          <TextInput<FornecedorFormValues> name="cidade" label="Cidade" placeholder="Cidade" maxLength={100} className={ADDRESS_GRID.full} />
         </div>
       </fieldset>
     </FormDialog>

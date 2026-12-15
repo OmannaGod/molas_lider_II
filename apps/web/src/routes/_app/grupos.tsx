@@ -96,7 +96,6 @@ function GroupsPage() {
       content="fill"
       header={
         <PageHeader
-          eyebrow="Administração"
           title="Grupos"
           actions={
             <CreateButton label="Novo grupo" onClick={() => setDialog({ type: 'create' })} />

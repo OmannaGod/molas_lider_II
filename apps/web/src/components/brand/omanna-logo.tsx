@@ -16,7 +16,7 @@ export function OmannaLogo({ white = false }: { white?: boolean }) {
       <OmannaIcon className={cn('size-9', white ? 'text-white' : 'text-primary')} />
       <div>
         <span
-          className={cn('font-display block text-xl leading-none font-bold tracking-tight', white ? 'text-white' : 'text-neutral-800')}
+          className={cn('block text-xl leading-none font-bold tracking-tight', white ? 'text-white' : 'text-neutral-800')}
           style={{ letterSpacing: '-0.02em' }}
         >
           omanna

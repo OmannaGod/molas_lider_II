@@ -13,7 +13,6 @@ import {
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -29,12 +28,9 @@ import {
 import { EMPRESA } from '@/config/empresa'
 import { cn } from '@/lib/utils'
 import { type NavGroupItem, containsActive, filterNav, isGroupItem, isLinkActive } from './nav'
-import { NavUser } from './nav-user'
-import { SidebarToggle } from './sidebar-toggle'
 
 interface AppSidebarProps {
   me: MeResponse
-  onSignOut: () => void
 }
 
 /** Item do menu no visual do postomolas: ativo em verde claro, hover verde. */
@@ -46,32 +42,32 @@ const itemClass = cn(
 
 /**
  * Menu lateral (shadcn Sidebar, collapsible="icon"). Desktop: fixo, recolhe para ícones com tooltip.
- * Mobile: o próprio Sidebar vira Sheet, aberto pelo botão da topbar (<MobileHeader>).
+ * Mobile: não aparece; a navegação é o painel que desce da topbar (<MobileHeader>), como no jb.
  */
-export function AppSidebar({ me, onSignOut }: AppSidebarProps) {
+export function AppSidebar({ me }: AppSidebarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const { isMobile, setOpenMobile } = useSidebar()
   const sections = filterNav(me)
-  // Mobile: fecha o Sheet ao escolher um item (mesmo se for a rota atual).
-  const onNavigate = () => isMobile && setOpenMobile(false)
 
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
-      <SidebarHeader className="border-sidebar-border h-14 flex-row items-center gap-1 border-b px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+      {/*
+        Eixo único: header, grupos e rodapé com px-3 (12px). A gota (28px) fica com pl-0.5 e os botões
+        recolhidos (32px) começam em 12px: todos centralizados em x = 28px, o centro da sidebar recolhida (56px).
+        Header h-14 com borda inferior, na mesma linha da topbar do conteúdo. O toggle fica na topbar.
+      */}
+      <SidebarHeader className="border-sidebar-border h-14 flex-row items-center border-b px-3 py-0">
         <Link
           to="/"
-          onClick={onNavigate}
           aria-label={`${EMPRESA.nome} — início`}
-          className="focus-visible:ring-sidebar-ring flex min-w-0 flex-1 items-center rounded-md pl-1 outline-none focus-visible:ring-2 group-data-[collapsible=icon]:hidden"
+          className="focus-visible:ring-sidebar-ring flex min-w-0 flex-1 items-center rounded-md pl-0.5 outline-none focus-visible:ring-2"
         >
-          <SidebarBrand />
+          <SidebarBrand className="[&>span]:group-data-[collapsible=icon]:hidden" />
         </Link>
-        {!isMobile && <SidebarToggle />}
       </SidebarHeader>
 
-      <SidebarContent className="scrollbar-none gap-4 py-2">
+      <SidebarContent className="scrollbar-none gap-4 py-3 group-data-[collapsible=icon]:pt-5">
         {sections.map((section, i) => (
-          <SidebarGroup key={section.title ?? `s${i}`} className="py-0">
+          <SidebarGroup key={section.title ?? `s${i}`} className="px-3 py-0">
             {section.title && (
               <SidebarGroupLabel className="h-6 text-[10px] font-semibold tracking-widest text-neutral-300 uppercase">
                 {section.title}
@@ -81,11 +77,11 @@ export function AppSidebar({ me, onSignOut }: AppSidebarProps) {
               <SidebarMenu>
                 {section.items.map((item) =>
                   isGroupItem(item) ? (
-                    <NavCollapsible key={item.label} item={item} pathname={pathname} onNavigate={onNavigate} />
+                    <NavCollapsible key={item.label} item={item} pathname={pathname} />
                   ) : (
                     <SidebarMenuItem key={item.to}>
                       <SidebarMenuButton asChild isActive={isLinkActive(item.to, pathname)} tooltip={item.label} className={itemClass}>
-                        <Link to={item.to} onClick={onNavigate}>
+                        <Link to={item.to}>
                           {item.icon && <item.icon />}
                           <span>{item.label}</span>
                         </Link>
@@ -102,15 +98,12 @@ export function AppSidebar({ me, onSignOut }: AppSidebarProps) {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-sidebar-border border-t">
-        <NavUser me={me} onSignOut={onSignOut} />
-      </SidebarFooter>
     </Sidebar>
   )
 }
 
 /** Item com subitens: expande/recolhe; abre sozinho quando a rota ativa está dentro. Recolhido: flyout. */
-export function NavCollapsible({ item, pathname, onNavigate }: { item: NavGroupItem; pathname: string; onNavigate?: () => void }) {
+export function NavCollapsible({ item, pathname }: { item: NavGroupItem; pathname: string }) {
   const { state, isMobile } = useSidebar()
   const active = containsActive(item, pathname)
   const [open, setOpen] = useState(active)
@@ -155,7 +148,7 @@ export function NavCollapsible({ item, pathname, onNavigate }: { item: NavGroupI
           {item.children.map((child) => (
             <SidebarMenuSubItem key={child.to}>
               <SidebarMenuSubButton asChild isActive={isLinkActive(child.to, pathname)} className={itemClass}>
-                <Link to={child.to} onClick={onNavigate}>
+                <Link to={child.to}>
                   <span>{child.label}</span>
                 </Link>
               </SidebarMenuSubButton>

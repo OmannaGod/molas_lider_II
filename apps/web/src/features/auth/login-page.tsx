@@ -30,7 +30,7 @@ export function LoginPage({ onSubmit }: LoginPageProps) {
         </div>
 
         <div className="relative z-10 flex flex-1 flex-col justify-center">
-          <h1 className="font-display max-w-xs text-4xl leading-tight font-bold text-white">Gestão completa para sua oficina.</h1>
+          <h1 className="max-w-xs text-4xl leading-tight font-bold text-white">Gestão completa para sua oficina.</h1>
           <p className="text-brand-200 mt-4 max-w-xs text-sm leading-relaxed">
             Controle ordens de serviço, clientes e financeiro em um único lugar.
           </p>
@@ -49,7 +49,7 @@ export function LoginPage({ onSubmit }: LoginPageProps) {
 
         <div className="w-full max-w-[400px]">
           <div className="mb-8">
-            <h2 className="font-display m-0 text-2xl font-semibold tracking-tight text-neutral-800">Entrar na sua conta</h2>
+            <h2 className="m-0 text-2xl font-semibold tracking-tight text-neutral-800">Entrar na sua conta</h2>
             <p className="m-0 mt-1.5 text-sm text-neutral-500">Acesse o painel de gestão da sua oficina.</p>
           </div>
 

@@ -129,7 +129,6 @@ function UsersPage() {
       content="fill"
       header={
         <PageHeader
-          eyebrow="Administração"
           title="Usuários"
           actions={
             <>

@@ -8,5 +8,5 @@ import { headTitle } from '@/lib/title'
 export const Route = createFileRoute('/_app/clientes')({
   beforeLoad: ({ context }) => requirePermission(context.queryClient, PERMISSIONS.CLIENTES_VER),
   head: headTitle('Clientes'),
-  component: () => <EmDesenvolvimento eyebrow="Cadastros" title="Clientes" />,
+  component: () => <EmDesenvolvimento title="Clientes" />,
 })

@@ -1,8 +1,8 @@
 import { type MeResponse, PERMISSIONS, type PermissionKey } from '@molas/shared'
-import { ClipboardList, CreditCard, type LucideIcon, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react'
+import { ClipboardList, CreditCard, type LucideIcon, Package, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react'
 import { hasPermission, isAdmin } from '@/features/auth/permissions'
 
-export type NavPath = '/ordens-servico' | '/cobrancas' | '/clientes' | '/colaboradores' | '/usuarios' | '/grupos'
+export type NavPath = '/ordens-servico' | '/cobrancas' | '/fornecedores' | '/clientes' | '/colaboradores' | '/usuarios' | '/grupos'
 
 /** Link final do menu (item ou subitem). */
 export interface NavLink {
@@ -39,6 +39,12 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Ordens de Serviço', to: '/ordens-servico', icon: ClipboardList, permission: PERMISSIONS.ORDENS_SERVICO_VER },
       { label: 'Cobranças', to: '/cobrancas', icon: CreditCard, permission: PERMISSIONS.COBRANCAS_VER },
+    ],
+  },
+  {
+    title: 'Compras',
+    items: [
+      { label: 'Fornecedores', to: '/fornecedores', icon: Package, permission: PERMISSIONS.FORNECEDORES_VER },
     ],
   },
   {
@@ -93,4 +99,29 @@ export function isLinkActive(to: string, pathname: string): boolean {
 
 export function containsActive(item: NavGroupItem, pathname: string): boolean {
   return item.children.some((c) => isLinkActive(c.to, pathname))
+}
+
+/** Um passo do breadcrumb: seção (sem link), item e subitem. */
+export interface NavCrumb {
+  label: string
+  to?: NavPath
+}
+
+/**
+ * Trilha da rota atual a partir do menu: "Seção / Item" ou "Seção / Item / Subitem".
+ * Usa o menu completo (não o filtrado): quem está na tela já passou pelo guard dela.
+ */
+export function navTrail(pathname: string, sections: NavSection[] = navSections): NavCrumb[] {
+  for (const section of sections) {
+    for (const item of section.items) {
+      const head: NavCrumb[] = section.title ? [{ label: section.title }] : []
+      if (!isGroupItem(item)) {
+        if (isLinkActive(item.to, pathname)) return [...head, { label: item.label, to: item.to }]
+        continue
+      }
+      const child = item.children.find((c) => isLinkActive(c.to, pathname))
+      if (child) return [...head, { label: item.label }, { label: child.label, to: child.to }]
+    }
+  }
+  return []
 }

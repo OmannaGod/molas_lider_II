@@ -7,7 +7,7 @@ export function SidebarBrand({ className }: { className?: string }) {
   return (
     <span className={cn('flex min-w-0 items-center gap-2', className)}>
       <OmannaIcon className="text-primary size-7" />
-      <span className="font-display text-primary truncate text-[15px] font-semibold tracking-tight">
+      <span className="text-primary truncate text-[15px] font-semibold tracking-tight">
         {EMPRESA.logoTexto.destaque}
         <span className="text-neutral-700">{EMPRESA.logoTexto.resto}</span>
       </span>

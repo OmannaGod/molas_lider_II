@@ -1,10 +1,11 @@
 import type { MeResponse } from '@molas/shared'
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AppSidebar } from '@/features/layout/app-sidebar'
+import { AppTopbar } from '@/features/layout/app-topbar'
 import { MobileHeader } from '@/features/layout/mobile-nav'
 
 const ALL = ['ordens_servico.ver', 'cobrancas.ver', 'clientes.ver', 'colaboradores.ver', 'usuarios.ver', 'grupos.ver']
@@ -18,8 +19,6 @@ const me = (admin: boolean, permissions = ALL): MeResponse => ({
 })
 
 const PATHS = ['/', '/ordens-servico', '/cobrancas', '/clientes', '/colaboradores', '/usuarios', '/grupos']
-const originalWidth = window.innerWidth
-const setWidth = (w: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value: w })
 
 async function renderAt(pathname: string, user: MeResponse = me(true)) {
   const onSignOut = vi.fn<() => void>()
@@ -27,9 +26,10 @@ async function renderAt(pathname: string, user: MeResponse = me(true)) {
     component: () => (
       <TooltipProvider>
         <SidebarProvider>
-          <AppSidebar me={user} onSignOut={onSignOut} />
+          <AppSidebar me={user} />
           <SidebarInset>
-            <MobileHeader me={user} />
+            <MobileHeader me={user} onSignOut={onSignOut} />
+            <AppTopbar me={user} onSignOut={onSignOut} />
             <Outlet />
           </SidebarInset>
         </SidebarProvider>
@@ -46,9 +46,10 @@ async function renderAt(pathname: string, user: MeResponse = me(true)) {
 describe('layout desktop (sidebar)', () => {
   it('admin: tópicos, itens e item ativo', async () => {
     await renderAt('/clientes')
-    for (const t of ['Oficina', 'Cadastros', 'Administração']) expect(screen.getByText(t)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Clientes' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Ordens de Serviço' })).toHaveAttribute('data-active', 'false')
+    const sidebar = document.querySelector<HTMLElement>('[data-slot="sidebar"]')!
+    for (const t of ['Oficina', 'Cadastros', 'Administração']) expect(within(sidebar).getByText(t)).toBeInTheDocument()
+    expect(within(sidebar).getByRole('link', { name: 'Clientes' })).toHaveAttribute('data-active', 'true')
+    expect(within(sidebar).getByRole('link', { name: 'Ordens de Serviço' })).toHaveAttribute('data-active', 'false')
   })
 
   it('sem permissão o link some; não admin não vê Administração', async () => {
@@ -60,35 +61,30 @@ describe('layout desktop (sidebar)', () => {
   })
 
   it('recolhe e expande pelo hambúrguer', async () => {
-    const { ue } = await renderAt('/')
+    const { ue } = await renderAt('/clientes')
     const sidebar = document.querySelector<HTMLElement>('[data-slot="sidebar"]')!
-    await ue.click(within(sidebar).getByRole('button', { name: 'Recolher menu' }))
+    // o toggle fica na topbar, não no header do sidebar
+    expect(within(sidebar).queryByRole('button', { name: /menu$/ })).not.toBeInTheDocument()
+    const topbar = screen.getByRole('navigation', { name: 'breadcrumb' }).closest('header')!
+    await ue.click(within(topbar).getByRole('button', { name: 'Recolher menu' }))
     expect(sidebar).toHaveAttribute('data-state', 'collapsed')
-    await ue.click(within(sidebar).getByRole('button', { name: 'Expandir menu' }))
+    await ue.click(within(topbar).getByRole('button', { name: 'Expandir menu' }))
     expect(sidebar).toHaveAttribute('data-state', 'expanded')
   })
 
-  it('rodapé do usuário: nome, e-mail e Sair no menu', async () => {
-    const { ue, onSignOut } = await renderAt('/')
-    expect(screen.getByText('lucas@molas.com')).toBeInTheDocument()
-    await ue.click(screen.getByRole('button', { name: /Menu do usuário/ }))
+  it('breadcrumb da topbar: SEÇÃO / Tela atual', async () => {
+    await renderAt('/clientes')
+    const crumb = screen.getByRole('navigation', { name: 'breadcrumb' })
+    expect(within(crumb).getByText('Cadastros')).toBeInTheDocument()
+    expect(within(crumb).getByText('Clientes')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('menu do usuário na topbar: nome, e-mail e Sair', async () => {
+    const { ue, onSignOut } = await renderAt('/clientes')
+    const topbar = screen.getByRole('navigation', { name: 'breadcrumb' }).closest('header')!
+    await ue.click(within(topbar).getByRole('button', { name: /Menu do usuário/ }))
+    expect(within(await screen.findByRole('menu')).getByText('lucas@molas.com')).toBeInTheDocument()
     await ue.click(await screen.findByRole('menuitem', { name: 'Sair' }))
     expect(onSignOut).toHaveBeenCalled()
-  })
-})
-
-describe('layout mobile (topbar + Sheet)', () => {
-  beforeEach(() => setWidth(375))
-  afterEach(() => setWidth(originalWidth))
-
-  it('topbar com logo, iniciais e menu; o menu abre o Sheet e fecha ao navegar', async () => {
-    const { ue, router } = await renderAt('/')
-    expect(screen.getByRole('link', { name: /Molas Líder — início/ })).toBeInTheDocument()
-    expect(screen.getByText('LS')).toBeInTheDocument()
-    await ue.click(screen.getByRole('button', { name: 'Abrir menu' }))
-    const sheet = await screen.findByRole('dialog')
-    await ue.click(within(sheet).getByRole('link', { name: 'Cobranças' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/cobrancas'))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })

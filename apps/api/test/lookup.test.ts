@@ -123,7 +123,9 @@ describe("rotas de consulta", () => {
   it("CNPJ devolve existingClienteId; CNPJ/CEP inválidos 400; permissões criar/editar", async () => {
     const r = await call(app, "GET", `/api/lookup/cnpj/${CNPJ}`, admin);
     expect(r.statusCode, r.body).toBe(200);
-    expect(r.json()).toMatchObject({ razaoSocial: "SILVA TRANSPORTES LTDA", existingClienteId: null });
+    expect(r.json()).toMatchObject({ razaoSocial: "SILVA TRANSPORTES LTDA", existingClienteId: null, existingFornecedorId: null });
+    const forn = await prisma.fornecedor.create({ data: { razaoSocial: "Silva", cnpj: CNPJ } });
+    expect((await call(app, "GET", `/api/lookup/cnpj/${CNPJ}`, admin)).json().existingFornecedorId).toBe(forn.id);
 
     const c = await prisma.cliente.create({ data: { nome: "Silva", razaoSocial: "Silva", documento: CNPJ } });
     expect((await call(app, "GET", `/api/lookup/cnpj/${CNPJ}`, admin)).json().existingClienteId).toBe(c.id);
@@ -136,5 +138,7 @@ describe("rotas de consulta", () => {
     await createTestUser({ email: "ed@t.local", groupKey: "ED", permissions: [PERMISSIONS.CLIENTES_EDITAR] });
     expect((await call(app, "GET", "/api/lookup/cep/12300000", await loginAs(app, "ver@t.local"))).statusCode).toBe(403);
     expect((await call(app, "GET", "/api/lookup/cep/12300000", await loginAs(app, "ed@t.local"))).statusCode).toBe(200);
+    await createTestUser({ email: "forn@t.local", groupKey: "FORN", permissions: [PERMISSIONS.FORNECEDORES_CRIAR] });
+    expect((await call(app, "GET", `/api/lookup/cnpj/${CNPJ}`, await loginAs(app, "forn@t.local"))).statusCode).toBe(200);
   });
 });

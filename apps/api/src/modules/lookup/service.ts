@@ -1,7 +1,7 @@
 import { ERROR_CODES, onlyDigits, type CepLookup, type CnpjLookup } from "@molas/shared";
 import { AppError } from "../../lib/errors";
 
-export type CnpjData = Omit<CnpjLookup, "existingClienteId">;
+export type CnpjData = Omit<CnpjLookup, "existingClienteId" | "existingFornecedorId">;
 
 export interface LookupOptions {
   fetch?: typeof fetch;

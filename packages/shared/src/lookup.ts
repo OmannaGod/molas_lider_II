@@ -25,6 +25,8 @@ export const cnpjLookupSchema = z.object({
   situacaoCadastral: z.string().nullable(),
   /** Cliente já cadastrado com esse CNPJ. */
   existingClienteId: z.string().nullable(),
+  /** Fornecedor já cadastrado com esse CNPJ. */
+  existingFornecedorId: z.string().nullable(),
 });
 export type CnpjLookup = z.infer<typeof cnpjLookupSchema>;
 

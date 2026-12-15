@@ -12,3 +12,4 @@ export * from "./fields";
 export * from "./dates";
 export * from "./colaboradores";
 export * from "./documentos";
+export * from "./fornecedores";

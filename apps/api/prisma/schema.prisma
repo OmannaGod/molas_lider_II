@@ -289,3 +289,30 @@ model Documento {
   @@index([tipoId])
   @@map("documento")
 }
+
+// ---------- Fornecedores (Compras) ----------
+
+/// CNPJ, telefone e CEP só com dígitos. CNPJ único quando informado.
+model Fornecedor {
+  id           String   @id @default(cuid())
+  razaoSocial  String   @db.VarChar(150)
+  nomeFantasia String?  @db.VarChar(150)
+  cnpj         String?  @unique @db.VarChar(14)
+  telefone     String?  @db.VarChar(11)
+  email        String?  @db.VarChar(150)
+  responsavel  String?  @db.VarChar(100)
+  cep          String?  @db.Char(8)
+  rua          String?  @db.VarChar(150)
+  numero       String?  @db.VarChar(20)
+  bairro       String?  @db.VarChar(100)
+  cidade       String?  @db.VarChar(100)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([razaoSocial])
+  @@index([razaoSocial(ops: raw("gin_trgm_ops"))], type: Gin, map: "fornecedor_razao_social_trgm_idx")
+  @@index([nomeFantasia(ops: raw("gin_trgm_ops"))], type: Gin, map: "fornecedor_nome_fantasia_trgm_idx")
+  @@index([cnpj(ops: raw("gin_trgm_ops"))], type: Gin, map: "fornecedor_cnpj_trgm_idx")
+  @@index([cidade(ops: raw("gin_trgm_ops"))], type: Gin, map: "fornecedor_cidade_trgm_idx")
+  @@map("fornecedor")
+}

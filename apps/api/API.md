@@ -186,7 +186,7 @@ Chave = `<modulo>.<acao>`, ações `ver`, `criar`, `editar`, `excluir`, para os 
 | `cobrancas` | Cobranças | (etapa 2) |
 | `clientes` | Clientes e veículos | `/api/clientes/*` (inclusive documentos), `/api/veiculos/*`, `/api/lookup/*` (ver seções Clientes e Documentos) |
 | `colaboradores` | Colaboradores e arquivos | `/api/colaboradores/*` (ver seção Colaboradores e Documentos) |
-| `fornecedores` | Fornecedores (Compras) | (etapa 2) |
+| `fornecedores` | Fornecedores (Compras) | `/api/fornecedores/*` (ver seção Fornecedores); consulta CNPJ/CEP |
 | `usuarios` | Usuários | `/api/users/*` (ver: GET; criar: POST; editar: PATCH e senha; excluir: DELETE) |
 | `grupos` | Grupos e permissões | `/api/groups/*` (ver: GET e `GET /api/permissions`; criar/editar/excluir) |
 
@@ -317,7 +317,7 @@ aplica a máscara na tela e pode mandar com máscara (a API tira). Campos de tex
 | `POST /api/clientes` | `clientes.criar` |
 | `PATCH /api/clientes/:id`, `POST /api/clientes/:id/veiculos`, `PATCH /api/veiculos/:id`, `DELETE /api/veiculos/:id` | `clientes.editar` |
 | `DELETE /api/clientes/:id` | `clientes.excluir` |
-| `GET /api/lookup/cnpj/:cnpj`, `GET /api/lookup/cep/:cep` | `clientes.criar` **ou** `clientes.editar` |
+| `GET /api/lookup/cnpj/:cnpj`, `GET /api/lookup/cep/:cep` | `clientes.criar`/`clientes.editar` **ou** `fornecedores.criar`/`fornecedores.editar` |
 
 ### Cliente (resposta)
 
@@ -384,8 +384,8 @@ Exclui o cliente **com os veículos e os documentos dele (arquivos apagados do s
 ### Consulta CNPJ / CEP (preencher o cadastro)
 
 - `GET /api/lookup/cnpj/:cnpj` (CNPJ com ou sem máscara; DV inválido → 400): `{ cnpj, razaoSocial, nomeFantasia, telefone (dígitos),
-  email, cep, rua, numero, complemento, bairro, cidade, uf, codigoMunicipioIbge, situacaoCadastral, existingClienteId }`.
-  `existingClienteId` ≠ `null` = já existe cliente com esse CNPJ (o front pode oferecer abrir o cadastro).
+  email, cep, rua, numero, complemento, bairro, cidade, uf, codigoMunicipioIbge, situacaoCadastral, existingClienteId, existingFornecedorId }`.
+  `existingClienteId`/`existingFornecedorId` ≠ `null` = já existe cliente/fornecedor com esse CNPJ (o front pode oferecer abrir o cadastro).
   Fontes: BrasilAPI → minhareceita → CNPJá. 404 `CNPJ_NOT_FOUND`; fontes fora/timeout (5 s) → 502 `CNPJ_LOOKUP_FAILED`.
 - `GET /api/lookup/cep/:cep`: `{ cep, rua, bairro, cidade, uf, codigoMunicipioIbge }` (IBGE só quando veio do ViaCEP; senão `null`).
   404 `CEP_NOT_FOUND`; falha → 502 `CEP_LOOKUP_FAILED`.
@@ -458,6 +458,27 @@ ordem data desc. Resposta `{ data: Documento[], meta, porTipo: [{ tipoId, nome, 
 `PATCH …/documentos/:docId` `{ tipoId?, data?, observacao? }` → `Documento`. `DELETE` → 204 (apaga o arquivo também).
 `GET …/documentos/:docId/download?inline=true` → o arquivo (`inline` só para PDF/PNG/JPEG; senão `attachment`).
 Documento de outro dono pela URL → 404. Vínculo de documento de cliente com OS: parte 4.
+
+## Fornecedores
+
+Mesmos campos do postomolas. CNPJ, telefone e CEP só com dígitos (aceita máscara na entrada); vazio vira `null`.
+
+| Rota | Permissão |
+|---|---|
+| `GET /api/fornecedores`, `GET /api/fornecedores/:id` | `fornecedores.ver` |
+| `POST /api/fornecedores` | `fornecedores.criar` |
+| `PATCH /api/fornecedores/:id` | `fornecedores.editar` |
+| `DELETE /api/fornecedores/:id` → 204 | `fornecedores.excluir` |
+
+`Fornecedor = { id, razaoSocial, nomeFantasia, cnpj, telefone, email, responsavel, cep, rua, numero, bairro, cidade, createdAt, updatedAt }`.
+
+Entrada (`POST`; no `PATCH` tudo opcional): `razaoSocial` obrigatória ≤150; `nomeFantasia` ≤150; `cnpj` (14 dígitos, DV válido);
+`telefone` 10/11 dígitos; `email`; `responsavel` ≤100; `cep` 8 dígitos; `rua` ≤150; `numero` ≤20; `bairro` ≤100; `cidade` ≤100.
+**CNPJ único** entre fornecedores: repetido → **409 `CNPJ_IN_USE`** `details: [{ "path": "cnpj" }]`.
+
+`GET /api/fornecedores`: `page`, `pageSize` (**15**), `search` (razão social, nome fantasia; CNPJ pelos dígitos, a partir de 3),
+`cidade` (contém, sem caixa). Ordem: razão social (pt-BR). Resposta `{ data: Fornecedor[], meta }`.
+Preencher pelo CNPJ: `GET /api/lookup/cnpj/:cnpj` (seção Clientes), que traz `existingFornecedorId`.
 
 ## Padrão de anexos (todos os módulos)
 

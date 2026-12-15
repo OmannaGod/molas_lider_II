@@ -32,7 +32,7 @@ const STYLE = `
   .totals .total-row { font-size: 14px; font-weight: 700; border-top: 1px solid #ddd; padding-top: 8px; margin-top: 4px; }
   hr { border: none; border-top: 1px solid #e5e7eb; margin: 16px 0 0; }
   .header { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
-  .header img { height: 96px; width: 169px; object-fit: contain; flex-shrink: 0; }
+  .header img { height: 110px; width: 179px; object-fit: contain; flex-shrink: 0; }
   .header-text h1 { font-size: 18px; margin-bottom: 2px; }
   .header-text .subtitle { font-size: 11px; color: #666; }
   .header-info { margin-top: 6px; }

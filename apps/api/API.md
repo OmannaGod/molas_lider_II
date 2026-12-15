@@ -587,7 +587,7 @@ Uma linha por **parcela de boleto ou pix parcelado** de **OS de serviço** (pix 
 orçamentos ficam fora). Permissões: `cobrancas.ver` (GET), `cobrancas.editar` (marcar pago/pendente).
 
 `GET /api/cobrancas?tipo=BOLETO|PIX` (**obrigatório**) `&os=&nf=&nfs=&placa=&cliente=&status=PENDENTE|PAGO|VENCIDO&ano=&mes=&page=&pageSize=`
-- `os` exato; `nf`, `nfs`, `placa`, `cliente` (nome) contêm, sem caixa; `ano`/`mes` sobre o **vencimento** (sem vencimento, a
+- `os` contém (texto do número, só dígitos: `os=2` acha 2, 12, 120…); `nf`, `nfs`, `placa`, `cliente` (nome) contêm, sem caixa; `ano`/`mes` sobre o **vencimento** (sem vencimento, a
   data da OS); `pageSize` padrão **20**. Ordem: vencimento (sem vencimento por último), OS desc, parcela.
 - Resposta `{ data: Cobranca[], meta, resumo: { pendente, vencido, pago } }` (somas em R$ do filtro, ignorando `status`).
 

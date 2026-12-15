@@ -69,7 +69,8 @@ describe("OS", () => {
   it("filtros: lista padrão SERVICO 15/página; cobranças exigem tipo, 20/página", () => {
     expect(listOsQuerySchema.parse({})).toEqual({ page: 1, pageSize: 15, tipo: "SERVICO" });
     expect(paths(listOsQuerySchema.safeParse({ mes: "2" }))).toEqual(["ano"]);
-    expect(listCobrancasQuerySchema.parse({ tipo: "BOLETO", os: "12" })).toEqual({ page: 1, pageSize: 20, tipo: "BOLETO", os: 12 });
+    expect(listCobrancasQuerySchema.parse({ tipo: "BOLETO", os: " 12 " })).toEqual({ page: 1, pageSize: 20, tipo: "BOLETO", os: "12" });
+    expect(listCobrancasQuerySchema.safeParse({ tipo: "BOLETO", os: "12a" }).success).toBe(false);
     expect(listCobrancasQuerySchema.safeParse({}).success).toBe(false);
   });
 });

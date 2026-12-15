@@ -20,8 +20,14 @@ export const listCobrancasQuerySchema = anoMesQuerySchema
     page: z.coerce.number().int().min(1, "page deve ser >= 1").default(1),
     pageSize: z.coerce.number().int().min(1).max(100, "pageSize máximo é 100").default(20),
     tipo: z.enum(TIPOS_COBRANCA, { error: "Tipo deve ser BOLETO ou PIX" }),
-    /** número da OS (exato) */
-    os: z.coerce.number().int().positive("Número de OS inválido").optional(),
+    /** número da OS: contém (texto do número, como no postomolas) */
+    os: z
+      .string()
+      .trim()
+      .max(10)
+      .regex(/^\d*$/, "Use só dígitos no número da OS")
+      .optional()
+      .transform((v) => v || undefined),
     nf: contains(30),
     nfs: contains(30),
     placa: contains(10),

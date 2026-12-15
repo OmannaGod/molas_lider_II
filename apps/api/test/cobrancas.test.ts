@@ -60,6 +60,10 @@ describe("cobranças", () => {
     expect(await total("tipo=BOLETO&status=VENCIDO")).toBe(1);
     expect(await total("tipo=BOLETO&status=PENDENTE")).toBe(2);
     expect(await total(`tipo=BOLETO&os=${n1}`)).toBe(3);
+    // 'contém' sobre o texto do número (como no postomolas): n1 = 1, n2 = 2
+    expect(await total("tipo=PIX&os=2")).toBe(2);
+    expect(await total("tipo=BOLETO&os=2")).toBe(0);
+    expect(await total("tipo=BOLETO&os=99")).toBe(0);
     expect(await total("tipo=BOLETO&nf=nf-1")).toBe(3);
     expect(await total("tipo=PIX&nfs=s-9")).toBe(2);
     expect(await total("tipo=BOLETO&placa=aaa")).toBe(3);

@@ -1,4 +1,4 @@
-import { type Colaborador, type CreateColaboradorInput, isValidCpf, onlyDigits } from '@molas/shared'
+import { type CepLookup, type Colaborador, type CreateColaboradorInput, isValidCpf, onlyDigits } from '@molas/shared'
 import { z } from 'zod'
 import { fromIsoDate, toIsoDate } from '@/lib/date'
 import { formatCep, formatCpf, formatPhone, formatRg, normalizeRg } from '@/lib/masks'
@@ -80,4 +80,14 @@ export function toColaboradorInput(v: ColaboradorFormValues): CreateColaboradorI
     numero: s(v.numero),
     bairro: s(v.bairro),
   }
+}
+
+/** Endereço da consulta de CEP: só preenche Rua e Bairro vazios (não sobrescreve o que o usuário digitou). */
+export function cepFills(current: ColaboradorFormValues, data: CepLookup): Partial<Pick<ColaboradorFormValues, 'rua' | 'bairro'>> {
+  const fills: Partial<Pick<ColaboradorFormValues, 'rua' | 'bairro'>> = {}
+  for (const field of ['rua', 'bairro'] as const) {
+    const incoming = data[field]?.trim()
+    if (incoming && !current[field].trim()) fills[field] = incoming
+  }
+  return fills
 }

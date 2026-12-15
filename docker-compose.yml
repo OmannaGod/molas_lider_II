@@ -1,0 +1,106 @@
+name: molas-lider
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - molas_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # PgBouncer OBRIGATÓRIO: a app (DATABASE_URL ?pgbouncer=true) sempre passa por aqui; só migrations/seed usam
+  # DIRECT_URL (direto no postgres). Mesma configuração do docker-compose.prod.yml (ver docs/deploy.md).
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p1
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      LISTEN_PORT: 5432
+      # transaction: a conexão real volta ao pool ao fim de cada transação (Prisma com ?pgbouncer=true)
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      # clientes (pools do Prisma) -> conexões reais no postgres (max_connections=100 no postgres 16)
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 20
+      MIN_POOL_SIZE: 2
+      RESERVE_POOL_SIZE: 5
+      RESERVE_POOL_TIMEOUT: 3
+      MAX_DB_CONNECTIONS: 40
+      SERVER_IDLE_TIMEOUT: 300
+      # cliente esperando conexão livre por mais que isso recebe erro (evita fila infinita)
+      QUERY_WAIT_TIMEOUT: 30
+      # parâmetros que o Prisma/pg mandam no startup e o pgbouncer não repassa
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits,options
+    ports:
+      - "127.0.0.1:${PGBOUNCER_PORT:-6432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Storage S3 de DEV (RustFS). Produção usa o RustFS do Dokploy: ver docs/deploy.md.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    command: /data
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?defina RUSTFS_ACCESS_KEY no .env}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?defina RUSTFS_SECRET_KEY no .env}
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "127.0.0.1:${RUSTFS_PORT:-9000}:9000"
+      - "127.0.0.1:${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - molas_rustfs_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: cria o bucket de dev se não existir (S3 assinado com o curl da própria imagem).
+  rustfs-init:
+    image: rustfs/rustfs:1.0.7
+    restart: "no"
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    environment:
+      AK: ${RUSTFS_ACCESS_KEY:?defina RUSTFS_ACCESS_KEY no .env}
+      SK: ${RUSTFS_SECRET_KEY:?defina RUSTFS_SECRET_KEY no .env}
+      BUCKET: ${S3_BUCKET:-molas-lider}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        url="http://rustfs:9000/$${BUCKET}"
+        if curl -fsS -o /dev/null -I --aws-sigv4 "aws:amz:us-east-1:s3" --user "$${AK}:$${SK}" "$${url}" 2>/dev/null; then
+          echo "bucket $${BUCKET} já existe"
+        else
+          curl -fsS -X PUT --aws-sigv4 "aws:amz:us-east-1:s3" --user "$${AK}:$${SK}" "$${url}"
+          echo "bucket $${BUCKET} criado"
+        fi
+
+volumes:
+  molas_pgdata:
+  molas_rustfs_data:

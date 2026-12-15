@@ -1,0 +1,20 @@
+# Contexto de build = raiz do monorepo (apps/api/Dockerfile e apps/web/Dockerfile)
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/.vite
+.env
+**/.env*
+!**/.env.example
+.git
+.gitattributes
+.atlas
+.superpowers
+superpowers
+docs
+docker/postgres
+docker-compose.yml
+**/*.log
+**/.DS_Store
+**/*.tsbuildinfo

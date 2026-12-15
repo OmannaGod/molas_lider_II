@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tema Molas Líder (visual herdado do postomolas)
+ * brand verde #1D9E75 · accent dourado · neutros levemente esverdeados · Manrope (títulos) + Outfit (texto)
+ * Escalas brand/accent/neutral ficam no @theme; as variáveis do shadcn apontam para elas.
+ */
+@theme {
+  --color-brand-50: #e6f5ef;
+  --color-brand-100: #c2e8d8;
+  --color-brand-200: #94d7bb;
+  --color-brand-300: #5ec09b;
+  --color-brand-400: #2daa80;
+  --color-brand-500: #1d9e75;
+  --color-brand-600: #157e5e;
+  --color-brand-700: #0f6e56;
+  --color-brand-800: #0a5343;
+  --color-brand-900: #073a2f;
+
+  --color-accent-50: #fbf3e2;
+  --color-accent-100: #f6e3bc;
+  --color-accent-200: #efce8a;
+  --color-accent-300: #e6b457;
+  --color-accent-400: #d99a2b;
+  --color-accent-500: #be7e16;
+  --color-accent-600: #9a6410;
+  --color-accent-700: #774c0c;
+  --color-accent-800: #573708;
+  --color-accent-900: #3a2505;
+
+  --color-neutral-50: #f6f8f7;
+  --color-neutral-100: #edf1ef;
+  --color-neutral-200: #dce3e0;
+  --color-neutral-300: #c2cdc8;
+  --color-neutral-400: #97a5a0;
+  --color-neutral-500: #6b7873;
+  --color-neutral-600: #4c5853;
+  --color-neutral-700: #36403c;
+  --color-neutral-800: #1f2825;
+  --color-neutral-900: #111815;
+
+  --color-success: #1d9e75;
+  --color-warning: #d99a2b;
+  --color-danger: #dc4a3d;
+  --color-info: #2d8bb0;
+
+  --font-display: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-sm: 0 1px 3px rgba(29, 158, 117, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(29, 158, 117, 0.1), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 32px rgba(29, 158, 117, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-xl: 0 24px 64px rgba(29, 158, 117, 0.18), 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+:root {
+  --radius: 0.625rem;
+  /* Valores positivos (entradas) */
+  --positive: #157e5e;
+
+  --background: #f6f8f7;
+  --foreground: #1f2825;
+  --card: #ffffff;
+  --card-foreground: #1f2825;
+  --popover: #ffffff;
+  --popover-foreground: #1f2825;
+  --primary: #1d9e75;
+  --primary-foreground: #ffffff;
+  --secondary: #e6f5ef;
+  --secondary-foreground: #0f6e56;
+  --muted: #edf1ef;
+  --muted-foreground: #6b7873;
+  --accent: #e6f5ef;
+  --accent-foreground: #0f6e56;
+  --destructive: #dc4a3d;
+  --border: #dce3e0;
+  --input: #dce3e0;
+  --ring: #1d9e75;
+
+  --chart-1: #1d9e75;
+  --chart-2: #d99a2b;
+  --chart-3: #2d8bb0;
+  --chart-4: #f97316;
+  --chart-5: #93c5fd;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #36403c;
+  --sidebar-primary: #1d9e75;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6f5ef;
+  --sidebar-accent-foreground: #1d9e75;
+  --sidebar-border: #edf1ef;
+  --sidebar-ring: #1d9e75;
+}
+
+/* Rola sem mostrar a barra (pedido do usuário: nenhuma barra de rolagem visível). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Outfit Variable', 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --color-positive: var(--positive);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+  }
+  /* Barras de rolagem ocultas no app todo (a rolagem continua funcionando) */
+  html,
+  body,
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  /* Tailwind v4 removeu o cursor pointer padrão dos botões */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='combobox'],
+  [role='option']:not([aria-disabled='true']),
+  [role='menuitem']:not([data-disabled]),
+  [role='tab'],
+  a[href],
+  label[for],
+  summary,
+  select,
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='file'] {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}

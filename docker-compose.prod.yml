@@ -1,0 +1,96 @@
+# Produção (VPS própria / Dokploy "Compose"): postgres + pgbouncer + api + web.
+# Variáveis: .env de produção (NUNCA no repositório). Ver docs/deploy.md.
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Storage (RustFS/S3) é externo: S3_* apontam para ele.
+name: molas-lider
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-molas_lider}
+    # sem porta publicada: só a rede interna (pgbouncer e migrations da api)
+    volumes:
+      - molas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # PgBouncer OBRIGATÓRIO: a API fala com o banco só por aqui (transaction mode, ?pgbouncer=true).
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p1
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      LISTEN_PORT: 5432
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-200}
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE:-20}
+      MIN_POOL_SIZE: 2
+      RESERVE_POOL_SIZE: 5
+      RESERVE_POOL_TIMEOUT: 3
+      MAX_DB_CONNECTIONS: ${PGBOUNCER_MAX_DB_CONNECTIONS:-40}
+      SERVER_IDLE_TIMEOUT: 300
+      QUERY_WAIT_TIMEOUT: 30
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits,options
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    environment:
+      # app via pgbouncer; migrations/bootstrap direto no postgres (entrypoint exige DIRECT_URL)
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pgbouncer:5432/${POSTGRES_DB:-molas_lider}?pgbouncer=true&connection_limit=${DB_CONNECTION_LIMIT:-10}&pool_timeout=20
+      DIRECT_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-molas_lider}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?defina BETTER_AUTH_URL}
+      WEB_URL: ${WEB_URL:?defina WEB_URL}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      API_PORT: ${API_PORT:-3333}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-molas-lider}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+    # atrás do proxy (Traefik/Dokploy) só a rede interna; para expor direto: API_PUBLISH=0.0.0.0
+    ports:
+      - "${API_PUBLISH:-127.0.0.1}:${API_PORT:-3333}:${API_PORT:-3333}"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PUBLISH:-127.0.0.1}:${WEB_PORT:-8080}:80"
+
+volumes:
+  molas_pgdata:

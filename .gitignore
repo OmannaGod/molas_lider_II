@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+uploads/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.atlas/
+.vite/
+.superpowers/

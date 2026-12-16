@@ -147,6 +147,13 @@ export function ClientesPage({ search, onSearchChange }: ClientesPageProps) {
       header={
         <PageHeader
           title="Clientes"
+          search={
+            <SearchInput
+              value={text ?? ''}
+              placeholder="Buscar por nome, documento ou placa"
+              onSearch={(v) => onSearchChange({ search: v || undefined, page: undefined })}
+            />
+          }
           actions={
             <>
               <FilterSheet<FilterDraft>
@@ -165,17 +172,7 @@ export function ClientesPage({ search, onSearchChange }: ClientesPageProps) {
           }
         />
       }
-      toolbar={
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <SearchInput
-            value={text ?? ''}
-            placeholder="Buscar por nome, documento ou placa"
-            className="sm:max-w-sm sm:flex-1"
-            onSearch={(v) => onSearchChange({ search: v || undefined, page: undefined })}
-          />
-          <FilterChips chips={chips} />
-        </div>
-      }
+      toolbar={chips.length > 0 && <FilterChips chips={chips} />}
       footer={list.data && <DataPagination page={page} pageSize={PAGE_SIZE} total={list.data.meta.total} onPageChange={goToPage} />}
     >
       <DataTable

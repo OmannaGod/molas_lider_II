@@ -130,6 +130,13 @@ function UsersPage() {
       header={
         <PageHeader
           title="Usuários"
+          search={
+            <SearchInput
+              value={search ?? ''}
+              placeholder="Buscar por nome ou e-mail"
+              onSearch={(v) => navigate({ search: (prev) => ({ ...prev, search: v || undefined, page: undefined }), replace: true })}
+            />
+          }
           actions={
             <>
               <FilterSheet<GroupFilterDraft>
@@ -151,27 +158,17 @@ function UsersPage() {
         )
       }
       toolbar={
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <SearchInput
-            value={search ?? ''}
-            placeholder="Buscar por nome ou e-mail"
-            className="sm:max-w-sm sm:flex-1"
-            onSearch={(v) => navigate({ search: (prev) => ({ ...prev, search: v || undefined, page: undefined }), replace: true })}
-          />
+        groupId && (
           <FilterChips
-            chips={
-              groupId
-                ? [
-                    {
-                      key: 'groupId',
-                      label: `Grupo: ${groupFilterOptions.find((g) => g.value === groupId)?.label ?? '…'}`,
-                      onRemove: () => navigate({ search: (prev) => ({ ...prev, groupId: undefined, page: undefined }) }),
-                    },
-                  ]
-                : []
-            }
+            chips={[
+              {
+                key: 'groupId',
+                label: `Grupo: ${groupFilterOptions.find((g) => g.value === groupId)?.label ?? '…'}`,
+                onRemove: () => navigate({ search: (prev) => ({ ...prev, groupId: undefined, page: undefined }) }),
+              },
+            ]}
           />
-        </div>
+        )
       }
     >
       <DataTable

@@ -97,17 +97,14 @@ function GroupsPage() {
       header={
         <PageHeader
           title="Grupos"
-          actions={
-            <CreateButton label="Novo grupo" onClick={() => setDialog({ type: 'create' })} />
+          search={
+            <SearchInput
+              value={search ?? ''}
+              placeholder="Buscar grupo por nome"
+              onSearch={(v) => navigate({ search: (prev) => ({ ...prev, search: v || undefined, page: undefined }), replace: true })}
+            />
           }
-        />
-      }
-      toolbar={
-        <SearchInput
-          value={search ?? ''}
-          placeholder="Buscar grupo por nome"
-          className="sm:max-w-sm"
-          onSearch={(v) => navigate({ search: (prev) => ({ ...prev, search: v || undefined, page: undefined }), replace: true })}
+          actions={<CreateButton label="Novo grupo" onClick={() => setDialog({ type: 'create' })} />}
         />
       }
       footer={

@@ -7,6 +7,8 @@ interface PageHeaderProps {
   description?: string
   /** Conteúdo à esquerda da faixa de ações no desktop (ex.: abas). No mobile vai para a linha de baixo. */
   leading?: ReactNode
+  /** Campo de busca à esquerda, na mesma linha das ações (encolhe se faltar espaço). No mobile vai para a linha de baixo. */
+  search?: ReactNode
   actions?: ReactNode
 }
 
@@ -21,7 +23,7 @@ export const COMPACT_LABEL = 'max-xl:sr-only'
  * Do tablet em diante fica sempre numa linha: as abas rolam na horizontal (sem barra) se não couberem
  * e as ações não quebram (use COMPACT_ACTION/COMPACT_LABEL nos botões com texto).
  */
-export function PageHeader({ title, eyebrow, description, leading, actions }: PageHeaderProps) {
+export function PageHeader({ title, eyebrow, description, leading, search, actions }: PageHeaderProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 md:flex-nowrap">
       <div className="min-w-0 md:sr-only">
@@ -30,6 +32,7 @@ export function PageHeader({ title, eyebrow, description, leading, actions }: Pa
         {description && <p className="text-muted-foreground mt-1 text-sm">{description}</p>}
       </div>
       {leading && <div className="scrollbar-none min-w-0 max-md:order-last max-md:w-full md:overflow-x-auto">{leading}</div>}
+      {search && <div className="min-w-0 max-md:order-last max-md:w-full md:max-w-sm md:flex-1">{search}</div>}
       {actions && <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 md:flex-nowrap">{actions}</div>}
     </div>
   )

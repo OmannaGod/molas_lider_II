@@ -18,7 +18,7 @@ Navegador ──https──> Traefik ──/api──> api (3333) ──DATABASE
 ## Produção atual
 
 Servidor `189.11.186.127` (1 vCPU / 3.8 GB), Dokploy v0.31.12, projeto **`molas-lider-ii`** (ambiente `production`).
-DNS na **Locaweb** (registros A, TTL 3600; sem Cloudflare): `lider`, `s3lider`, `storagelider` → `189.11.186.127`.
+DNS na **Locaweb** (registros A, TTL 3600; sem Cloudflare): `lider`, `s3lider`, `storagelider`, `painellider` → `189.11.186.127`.
 Certificados: Let's Encrypt (pelo Traefik do Dokploy). Código: `git@github.com:OmannaGod/molas_lider_II.git`, branch `main`,
 via SSH Key do Dokploy `github-molas-lider-ii` (cadastrada no GitHub como *deploy key* só leitura).
 
@@ -39,6 +39,37 @@ Não suba para 18+ sem planejar: a imagem 18 mudou o `PGDATA` padrão (`/var/lib
 Qualquer troca de major exige dump/restore (`pg_dump -Fc` → `pg_restore` no volume novo).
 
 Modelo das variáveis: [`.env.prod.example`](../.env.prod.example) (só placeholders; valores reais **só** no Environment do Dokploy).
+
+### Painel do Dokploy e firewall
+
+- **Painel:** `https://painellider.postomolas.com.br` (registro A na Locaweb → `189.11.186.127`), configurado em
+  *Settings → Web Server* (domínio + HTTPS + Let's Encrypt; o Dokploy exige um e-mail para o Let's Encrypt).
+- **Porta 3000 fechada:** a publicação da porta do painel foi removida do serviço Swarm `dokploy`
+  (`docker service update --publish-rm 'published=3000,target=3000,protocol=tcp,mode=host' dokploy`).
+  `http://189.11.186.127:3000` não responde mais; o painel só existe pelo domínio (via Traefik).
+- **ufw ativo** (entrada bloqueada por padrão, saída liberada). Liberadas só: `22/tcp`, `80/tcp`, `443/tcp`, `443/udp`
+  (HTTP/3 do Traefik). Isso fecha as portas do Swarm (2377/tcp, 7946/tcp+udp, 4789/udp), desnecessárias num nó único.
+  Atenção: portas publicadas por containers (`-p`/publish) **ignoram o ufw** (o Docker escreve direto no iptables);
+  para fechar uma delas é preciso remover a publicação, não basta regra no ufw. Banco, PgBouncer e RustFS não têm
+  porta publicada (só rede interna `dokploy-network` / Traefik).
+- Ao mexer no ufw: libere a `22/tcp` **antes** de qualquer outra coisa, confira com `ufw show added`, e mantenha a
+  sessão SSH aberta enquanto testa uma nova conexão.
+
+**Emergência (domínio/certificado do painel quebrado):** acesse o painel por túnel SSH, sem abrir porta pública:
+
+```bash
+# 1) no servidor: ponte temporária só em 127.0.0.1 (o host não alcança IPs da overlay direto)
+ssh root@189.11.186.127 "docker run --rm -d --name painel-tunnel --network dokploy-network \
+  -p 127.0.0.1:3000:3000 alpine/socat:1.8.0.3 tcp-listen:3000,fork,reuseaddr tcp-connect:dokploy:3000"
+# 2) no seu computador: túnel e abrir http://localhost:3000
+ssh -N -L 3000:127.0.0.1:3000 root@189.11.186.127
+# 3) ao terminar: remover a ponte
+ssh root@189.11.186.127 "docker rm -f painel-tunnel"
+```
+
+Se precisar republicar a porta temporariamente (ela **fica pública**, o ufw não segura):
+`docker service update --publish-add 'published=3000,target=3000,protocol=tcp,mode=host' dokploy`,
+corrija o domínio em *Settings → Web Server* e remova de novo com `--publish-rm` (comando acima).
 
 ## Ordem do deploy
 
